@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="speed-helper-host" content="true">
+<title>Tab Audio Transcriber (Free, Local Whisper) v5</title>
+<script>
+  (function () {
+    var t = localStorage.getItem("tabTranscriberTheme") || "dark";
+    if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljsTheme">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --panel: #ffffff;
+    --border: #dde1e6;
+    --text: #1f2530;
+    --muted: #6b7280;
+    --accent: #2f6fed;
+    --accent-dark: #1f56c4;
+    --danger: #d1453b;
+    --success: #1f9d55;
+    --input-bg: #fbfcfe;
+    --track-bg: #eef1f5;
+    --dot-idle: #c6cad2;
+    --clear-bg: #eef1f5;
+    --clear-hover-bg: #e2e6ec;
+    --status-ok-bg: #eafaf0;
+    --status-ok-border: #bfe9cf;
+    --status-err-bg: #fdecec;
+    --status-err-text: #b3261e;
+    --status-err-border: #f5c2c0;
+    --status-info-bg: #eef3fd;
+    --status-info-text: #1f56c4;
+    --status-info-border: #cddcf9;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    --font-heading: "Aptos Display", "Calibri Light", Calibri, "Segoe UI Semibold", "Segoe UI", sans-serif;
+    --font-body: Aptos, Calibri, "Segoe UI", sans-serif;
+    --font-code: Consolas, "Cascadia Code", "Courier New", monospace;
+    --h1-color: #1F4E79;
+    --h2-color: #2F75B5;
+    --h3-color: #1F4E79;
+    --code-block-bg: #f0f0f0;
+    --code-block-border: #d5d5d5;
+    --table-header-bg: #2F75B5;
+    --table-header-text: #ffffff;
+    --table-row-alt: #eef3fa;
+    --callout-tip: #2F75B5;
+    --callout-bestpractice: #1f9d55;
+    --callout-mistake: #b3261e;
+    --callout-important: #b3261e;
+    --callout-observation: #6b4fbb;
+    --callout-keypoint: #b8860b;
+  }
+  html[data-theme="dark"] {
+    --bg: #0a0a0c;
+    --panel: #141417;
+    --border: #2a2a30;
+    --text: #eceef1;
+    --muted: #9a9ea7;
+    --accent: #5b8dff;
+    --accent-dark: #4577f0;
+    --danger: #ef5b52;
+    --success: #34c778;
+    --input-bg: #1c1c21;
+    --track-bg: #24242b;
+    --dot-idle: #4a4a52;
+    --clear-bg: #26262d;
+    --clear-hover-bg: #313139;
+    --status-ok-bg: #123322;
+    --status-ok-border: #1f5c3d;
+    --status-err-bg: #3a1917;
+    --status-err-text: #ff8078;
+    --status-err-border: #6b2c27;
+    --status-info-bg: #182640;
+    --status-info-text: #8fb4ff;
+    --status-info-border: #2c4a7c;
+    --h1-color: #7fb0f2;
+    --h2-color: #6fa3e0;
+    --h3-color: #7fb0f2;
+    --code-block-bg: #1c1c22;
+    --code-block-border: #33333c;
+    --table-header-bg: #2c4a7c;
+    --table-header-text: #ffffff;
+    --table-row-alt: #1a1f2b;
+    --callout-tip: #7fb0f2;
+    --callout-bestpractice: #4fd88f;
+    --callout-mistake: #ff8078;
+    --callout-important: #ff8078;
+    --callout-observation: #b6a3f0;
+    --callout-keypoint: #e0bb5c;
+  }
+  html { transition: none; }
+  body { transition: background 0.15s ease, color 0.15s ease; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.95rem; margin: 0 0 20px; line-height: 1.55; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+  }
+  .panel h2 {
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  label { font-size: 0.88rem; font-weight: 600; display: block; margin-bottom: 6px; }
+  select, input[type="password"], input[type="text"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    background: var(--input-bg);
+    color: var(--text);
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,111,237,0.12); }
+  .field { margin-bottom: 14px; }
+  .field-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .field-row .field { flex: 1; min-width: 180px; }
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .checkbox-line { font-size: 0.85rem; display: flex; align-items: center; gap: 8px; font-weight: 400; }
+  .checkbox-line input { width: auto; }
+
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  button {
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: background 0.15s ease, opacity 0.15s ease;
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  #startBtn, #loadModelBtn { background: var(--accent); color: #fff; }
+  #startBtn:hover:not(:disabled), #loadModelBtn:hover:not(:disabled) { background: var(--accent-dark); }
+  #stopBtn { background: var(--danger); color: #fff; }
+  #stopBtn:hover:not(:disabled) { background: #b23a32; }
+  #clearBtn, #clearNotesBtn { background: var(--clear-bg); color: var(--text); }
+  #clearBtn:hover:not(:disabled), #clearNotesBtn:hover:not(:disabled) { background: var(--clear-hover-bg); }
+  #downloadBtn { background: var(--success); color: #fff; }
+  #downloadBtn:hover:not(:disabled) { background: #178246; }
+  #copyOpenBtn { background: #0ea5a4; color: #fff; }
+  #copyOpenBtn:hover:not(:disabled) { background: #0c8f8e; }
+  #processFilesBtn { background: var(--accent); color: #fff; }
+  #processFilesBtn:hover:not(:disabled) { background: var(--accent-dark); }
+  #downloadDocxBtn { background: #2F75B5; color: #fff; }
+  #downloadDocxBtn:hover:not(:disabled) { background: #1F4E79; }
+  #summarizeBtn { background: #0ea5a4; color: #fff; }
+  #summarizeBtn:hover:not(:disabled) { background: #0c8f8e; }
+
+  .indicator { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); margin-left: auto; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--dot-idle); }
+  .dot.live { background: var(--danger); animation: pulse 1.2s infinite; }
+  .dot.ready { background: var(--success); }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(209,69,59,0.5); }
+    70% { box-shadow: 0 0 0 8px rgba(209,69,59,0); }
+    100% { box-shadow: 0 0 0 0 rgba(209,69,59,0); }
+  }
+
+  .progressbar {
+    width: 100%;
+    height: 8px;
+    background: var(--track-bg);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-top: 10px;
+    display: none;
+  }
+  .progressbar.show { display: block; }
+  .progressbar-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.2s ease;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 320px;
+    resize: vertical;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: var(--mono);
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--input-bg);
+  }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47,111,237,0.12); }
+
+  .status { margin-top: 14px; font-size: 0.88rem; padding: 10px 12px; border-radius: 8px; display: none; }
+  .status.show { display: block; }
+  .status.ok { background: var(--status-ok-bg); color: var(--success); border: 1px solid var(--status-ok-border); }
+  .status.err { background: var(--status-err-bg); color: var(--status-err-text); border: 1px solid var(--status-err-border); }
+  .status.info { background: var(--status-info-bg); color: var(--status-info-text); border: 1px solid var(--status-info-border); }
+
+  .note { font-size: 0.82rem; color: var(--muted); margin-top: 12px; line-height: 1.55; }
+  .note ul { margin: 6px 0 0; padding-left: 18px; }
+  .row-bottom { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .chunklog { font-size: 0.78rem; color: var(--muted); margin-top: 8px; font-family: var(--mono); white-space: pre-wrap; max-height: 140px; overflow-y: auto; }
+
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .tab-btn {
+    background: none; border: none; padding: 10px 16px; font-size: 0.88rem; font-weight: 600;
+    color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; border-radius: 0;
+  }
+  .tab-btn.active { color: var(--accent-dark); border-bottom-color: var(--accent); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .filequeue { margin-top: 12px; }
+  .file-row {
+    font-size: 0.82rem; font-family: var(--mono); padding: 8px 10px; background: var(--input-bg);
+    border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px;
+  }
+
+  .theme-bar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+  .theme-toggle {
+    display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+  }
+  .theme-toggle button {
+    background: var(--panel); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+    padding: 7px 14px; border-radius: 0; border: none;
+  }
+  .theme-toggle button.active { background: var(--accent); color: #fff; }
+  .theme-toggle button:disabled { opacity: 1; cursor: default; }
+
+  .notes-output {
+    margin-top: 14px;
+    padding: 22px 26px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    font-family: var(--font-body);
+    font-size: 11.5pt;
+    line-height: 1.55;
+    min-height: 60px;
+  }
+  .notes-output:empty { display: none; }
+  .notes-output h1, .notes-output h2, .notes-output h3, .notes-output h4 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .notes-output h1 { font-size: 22pt; color: var(--h1-color); margin: 0 0 10pt; }
+  .notes-output h2 { font-size: 18pt; color: var(--h2-color); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin: 9pt 0 8pt; }
+  .notes-output h3 { font-size: 15.5pt; color: var(--h3-color); margin: 8pt 0 6pt; }
+  .notes-output h4 { font-size: 13pt; color: var(--text); margin: 8pt 0 6pt; }
+  .notes-output p { margin: 0 0 6pt; }
+  .notes-output ul, .notes-output ol { margin: 0 0 6pt; padding-left: 1.4em; }
+  .notes-output li { margin: 0.25em 0; }
+  .notes-output ol > li { font-weight: 400; }
+  .notes-output em { font-style: italic; }
+  .notes-output strong em, .notes-output em strong { font-style: italic; font-weight: 700; }
+  .notes-output code { font-family: var(--font-code); font-size: 10.5pt; background: rgba(127,127,127,0.15); padding: 2px 5px; border-radius: 4px; }
+  .notes-output pre {
+    font-family: var(--font-code);
+    font-size: 10.5pt;
+    background: var(--code-block-bg);
+    border: 1px solid var(--code-block-border);
+    border-radius: 6px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    margin: 10pt 0 6pt;
+  }
+  .notes-output pre code { background: none; padding: 0; font-size: 10.5pt; }
+  .notes-output blockquote {
+    border-left: 3px solid var(--accent);
+    margin: 8pt 0;
+    padding: 6px 16px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .notes-output blockquote p { margin: 0; font-weight: 600; }
+  .notes-output blockquote.callout-tip { border-left-color: var(--callout-tip); }
+  .notes-output blockquote.callout-tip strong:first-child { color: var(--callout-tip); }
+  .notes-output blockquote.callout-bestpractice { border-left-color: var(--callout-bestpractice); }
+  .notes-output blockquote.callout-bestpractice strong:first-child { color: var(--callout-bestpractice); }
+  .notes-output blockquote.callout-mistake { border-left-color: var(--callout-mistake); }
+  .notes-output blockquote.callout-mistake strong:first-child { color: var(--callout-mistake); }
+  .notes-output blockquote.callout-important { border-left-color: var(--callout-important); }
+  .notes-output blockquote.callout-important strong:first-child { color: var(--callout-important); }
+  .notes-output blockquote.callout-observation { border-left-color: var(--callout-observation); }
+  .notes-output blockquote.callout-observation strong:first-child { color: var(--callout-observation); }
+  .notes-output blockquote.callout-keypoint { border-left-color: var(--callout-keypoint); }
+  .notes-output blockquote.callout-keypoint strong:first-child { color: var(--callout-keypoint); }
+  .notes-output strong { color: var(--text); font-weight: 700; }
+  .notes-output table { border-collapse: collapse; width: 100%; margin: 10pt 0; font-size: 11pt; }
+  .notes-output th {
+    background: var(--table-header-bg);
+    color: var(--table-header-text);
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 12px;
+    border: 1px solid var(--table-header-bg);
+  }
+  .notes-output td { padding: 7px 12px; border: 1px solid var(--border); text-align: left; }
+  .notes-output tbody tr:nth-child(even) td { background: var(--table-row-alt); }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    .theme-bar, .panel:not(#notesPanel) { display: none !important; }
+    h1, .subtitle { display: none !important; }
+    #notesPanel { border: none; box-shadow: none; padding: 0; }
+    #notesPanel h2, #notesPanel .field, #notesPanel .controls, #notesPanel .hint, #notesPanel .row-bottom { display: none !important; }
+    .notes-output {
+      border: none; padding: 0; color: #000; background: #fff;
+      font-family: var(--font-body); font-size: 11.5pt; line-height: 1.15;
+    }
+    .notes-output h1 { color: #1F4E79 !important; }
+    .notes-output h2 { color: #2F75B5 !important; }
+    .notes-output h3 { color: #1F4E79 !important; }
+    .notes-output pre { background: #f0f0f0 !important; border: 1px solid #d5d5d5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .notes-output th { background: #2F75B5 !important; color: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .notes-output tbody tr:nth-child(even) td { background: #eef3fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="theme-bar">
+    <div class="theme-toggle">
+      <button id="themeLightBtn" type="button">Light</button>
+      <button id="themeDarkBtn" type="button">Dark</button>
+    </div>
+  </div>
+  <h1>Tab Audio Transcriber &mdash; Free &amp; Local <span style="color:var(--muted);font-weight:400;font-size:0.85rem;">v5</span></h1>
+  <p class="subtitle">
+    Transcribes live tab audio <strong>or</strong> uploaded files using a <strong>local Whisper model
+    running entirely in your browser</strong> (WebAssembly, with optional WebGPU acceleration).
+    No API key, no per-minute cost, no audio ever leaves your laptop. Models download once from
+    Hugging Face and are cached after that.
+  </p>
+
+  <div class="panel">
+    <h2>1. Load the model</h2>
+    <div class="field-row">
+      <div class="field">
+        <label for="modelSelect">Model size (multilingual)</label>
+        <select id="modelSelect">
+          <option value="Xenova/whisper-tiny">Tiny (fastest, ~40&nbsp;MB)</option>
+          <option value="Xenova/whisper-base" selected>Base (recommended, ~75&nbsp;MB)</option>
+          <option value="Xenova/whisper-small">Small (~250&nbsp;MB, most accurate, slowest)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="langSelect">Source language</label>
+        <select id="langSelect">
+          <option value="auto" selected>Auto-detect</option>
+          <option value="english">English</option>
+          <option value="spanish">Spanish</option>
+          <option value="french">French</option>
+          <option value="german">German</option>
+          <option value="italian">Italian</option>
+          <option value="portuguese">Portuguese</option>
+          <option value="dutch">Dutch</option>
+          <option value="russian">Russian</option>
+          <option value="chinese">Chinese</option>
+          <option value="japanese">Japanese</option>
+          <option value="korean">Korean</option>
+          <option value="arabic">Arabic</option>
+          <option value="hindi">Hindi</option>
+          <option value="turkish">Turkish</option>
+          <option value="polish">Polish</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="taskSelect">Output</label>
+        <select id="taskSelect">
+          <option value="transcribe" selected>Transcribe (original language)</option>
+          <option value="translate">Translate to English</option>
+        </select>
+      </div>
+    </div>
+    <div class="hint">These models understand ~100 languages. First load needs internet to download; after that it's cached and works offline.</div>
+    <div class="controls" style="margin-top:10px;">
+      <button id="loadModelBtn">Load Model</button>
+      <span class="indicator"><span class="dot" id="modelDot"></span><span id="modelLabel">Not loaded</span></span>
+    </div>
+    <div class="progressbar" id="progressBar"><div class="progressbar-fill" id="progressFill"></div></div>
+    <div class="hint" id="deviceLabel" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="panel">
+    <h2>2. Capture &amp; transcribe</h2>
+    <div class="field" style="margin-bottom:16px;">
+      <label class="checkbox-line"><input type="checkbox" id="includeTimestampsCheck"> Include timestamps in transcript</label>
+      <div class="hint">Adds a <code>[HH:MM:SS]</code> marker before each transcribed segment. For Live Tab Capture, if the Media Grabber &amp; Speed Helper extension can detect your video tab (see below), it reads the video's <em>actual current playback position</em> directly &mdash; accurate even across pausing, seeking, or stopping and restarting capture later. Without the extension/tab detected, it falls back to an estimate based on chunk timing (adjusted for playback speed if Auto Speed-up is used). File Upload and Paste URL always use Whisper's own precise segment timestamps. These markers are automatically stripped out before sending the transcript to Generate Notes / Summarize, so they never clutter your notes. Auto paragraph cleanup is skipped while this is on, since each timestamped segment already forms its own paragraph.</div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="liveTab">Live Tab Capture</button>
+      <button class="tab-btn" data-tab="fileTab">Upload File(s) / Batch</button>
+      <button class="tab-btn" data-tab="urlTab">Paste Media URL</button>
+    </div>
+
+    <div class="tab-pane active" id="liveTab">
+      <div class="field" style="max-width:320px;">
+        <label for="chunkSelect">Chunk length</label>
+        <select id="chunkSelect">
+          <option value="15">15 seconds (most responsive)</option>
+          <option value="20" selected>20 seconds (recommended for local inference)</option>
+          <option value="30">30 seconds (fewer chunks, slower per chunk)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="checkbox-line"><input type="checkbox" id="suppressPlaybackCheck"> Mute audio while capturing (still transcribes)</label>
+        <div class="hint">Uses Chrome's <code>suppressLocalAudioPlayback</code> so the video plays silently through your speakers while the actual audio is still captured and transcribed. Leave unchecked if you want to hear the video as usual. Don't mute the video/tab yourself &mdash; that also silences what gets captured, so nothing would transcribe.</div>
+      </div>
+      <div class="field">
+        <label class="checkbox-line"><input type="checkbox" id="includeMicCheck"> Also capture my microphone (for calls/meetings &mdash; both sides of the conversation)</label>
+        <div class="hint">"Share tab audio" only captures what plays back through the tab's speakers &mdash; i.e. what other participants say on a call. It never includes your own microphone; that's a browser-level boundary, not a setting to fix. Check this to additionally record your mic and mix it with the tab audio into one combined stream, so both sides of a call/meeting get transcribed. Chrome will show a separate microphone-permission prompt the first time.</div>
+      </div>
+      <div class="field">
+        <label class="checkbox-line"><input type="checkbox" id="speedHelperCheck"> Auto speed-up captured tab (via Media Grabber &amp; Speed Helper extension)</label>
+        <div class="hint">For background transcription where you don't need to actually watch the video &mdash; combine with "Mute audio" above. Requires the <strong>Media Grabber &amp; Speed Helper</strong> browser extension. Works whether you open this page directly (double-click the file) or serve it over <code>http://localhost</code> &mdash; if opened directly, make sure "Allow access to file URLs" is turned on for the extension in <code>chrome://extensions</code> (one-time setup).</div>
+        <div id="speedHelperPanel" style="display:none; margin-top:10px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--input-bg);">
+          <div class="field-row">
+            <div class="field" id="speedRateField" style="max-width:200px; display:none;">
+              <label for="speedRateSelect">Playback speed</label>
+              <select id="speedRateSelect">
+                <option value="1.5">1.5x</option>
+                <option value="2" selected>2x</option>
+                <option value="3">3x</option>
+              </select>
+            </div>
+            <div class="field" style="flex:2; min-width:220px;">
+              <label for="speedTabSelect">Target tab (playing a video)</label>
+              <select id="speedTabSelect"><option value="">Click "Detect Tabs" below</option></select>
+            </div>
+          </div>
+          <div class="controls" style="margin-top:0;">
+            <button id="detectTabsBtn" type="button">Detect Tabs</button>
+            <span class="indicator"><span class="dot" id="speedHelperDot"></span><span id="speedHelperLabel">Not connected</span></span>
+          </div>
+          <div class="hint" style="margin-top:8px;">Just click <strong>Start Tab Capture</strong> below as usual, pick the tab in the share prompt, then switch to it and press play &mdash; the tab is detected and speed/timestamps are applied automatically the moment the video starts, no need to pre-play or manually detect first. If more than one tab happens to be playing video at once, this dropdown will list them so you can pick the right one; otherwise you can ignore it entirely. Speed resets to 1x automatically when you click Stop. ("Detect Tabs" is still here if you'd rather pre-select manually.) This panel also appears when only "Include timestamps" above is checked, since accurate timestamps use the same tab-detection mechanism to read the video's real playback position.</div>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="startBtn" disabled>Start Tab Capture</button>
+        <button id="stopBtn" disabled>Stop</button>
+        <span class="indicator"><span class="dot" id="liveDot"></span><span id="liveLabel">Idle</span></span>
+      </div>
+      <div class="chunklog" id="chunkLog"></div>
+      <div class="note">
+        When the browser's share picker opens:
+        <ul>
+          <li>Choose <strong>"Chrome Tab"</strong> (not "Entire Screen" or "Window") and select the tab playing your video.</li>
+          <li>Make sure <strong>"Share tab audio"</strong> is checked &mdash; it's easy to miss and is required.</li>
+          <li>Then switch back to that tab and press play on the video.</li>
+        </ul>
+        Local inference runs on your CPU/GPU, so each chunk may take a few seconds to transcribe after it's recorded &mdash; that's normal, chunks queue up and process in order.
+      </div>
+    </div>
+
+    <div class="tab-pane" id="fileTab">
+      <div class="field">
+        <label for="fileInput">Audio or video files (multiple allowed)</label>
+        <input type="file" id="fileInput" accept="audio/*,video/*" multiple style="width:100%;">
+        <div class="hint">Each file is decoded locally, run through the long-form Whisper pipeline (30s chunks internally), and appended to the transcript below. Nothing is uploaded anywhere.</div>
+      </div>
+      <div class="controls">
+        <button id="processFilesBtn" disabled>Transcribe File(s)</button>
+      </div>
+      <div class="filequeue" id="fileQueue"></div>
+    </div>
+
+    <div class="tab-pane" id="urlTab">
+      <div class="field">
+        <label for="mediaUrlInput">Direct audio/video URL</label>
+        <input type="text" id="mediaUrlInput" placeholder="https://.../video.mp4 (a direct, fetchable media URL)">
+        <div class="hint">
+          This fetches and decodes the <strong>entire</strong> file at once (like a bulk download), then runs it
+          through the same long-form transcription used for uploads &mdash; no real-time waiting, no playback.
+          It only works if the URL points <em>directly</em> at the media (not a player page) and the host allows
+          cross-origin requests (CORS). Many hosts (including Box) sign these URLs with a short-lived token and
+          block cross-origin fetches on purpose, so this may fail even with a URL copied straight from DevTools.
+        </div>
+        <div class="hint" style="margin-top:8px;">
+          To find one: open DevTools (F12) &rarr; <strong>Network</strong> tab &rarr; filter by <strong>Media</strong>
+          (or Fetch/XHR) &rarr; play the video briefly &rarr; look for a request to a <code>.mp4</code>,
+          <code>.m4a</code>, <code>.webm</code>, or segment (<code>.m3u8</code>/<code>.ts</code>) file &rarr;
+          right-click it &rarr; Copy &rarr; Copy link address.
+        </div>
+      </div>
+      <div class="controls">
+        <button id="fetchUrlBtn" disabled>Fetch &amp; Transcribe</button>
+      </div>
+      <div class="filequeue" id="urlQueue"></div>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Transcript (editable)</h2>
+    <textarea id="transcript" placeholder="Transcribed audio will appear here. Edit freely to fix anything before exporting."></textarea>
+    <div class="row-bottom" style="margin-top:14px;">
+      <button id="copyOpenBtn">Copy Transcript &amp; Open ChatGPT</button>
+      <button id="clearBtn">Clear</button>
+      <button id="downloadBtn">Download as .txt</button>
+    </div>
+    <div class="hint">The transcript is automatically cleaned up and regrouped into paragraphs (every 6 sentences) as soon as capture/transcription finishes &mdash; spacing and capitalization are fixed, nothing is invented or removed. Feel free to edit further by hand afterward.</div>
+  </div>
+
+  <div class="panel" id="notesPanel">
+    <h2>Generate Notes (free AI providers)</h2>
+    <div class="field" style="max-width:320px;">
+      <label for="notesProvider">Provider</label>
+      <select id="notesProvider">
+        <option value="gemini" selected>Google Gemini (cloud, free tier)</option>
+        <option value="groq">Groq (cloud, free tier, very fast)</option>
+        <option value="openrouter">OpenRouter (cloud, free tier, many models)</option>
+        <option value="ollama">Ollama (local, unlimited, free)</option>
+      </select>
+    </div>
+
+    <div class="field" id="notesKeyField">
+      <label for="notesApiKey" id="notesApiKeyLabel">API key</label>
+      <input type="password" id="notesApiKey" placeholder="">
+      <div class="hint" id="notesApiKeyHint"></div>
+    </div>
+    <div class="field" id="notesRememberField">
+      <label class="checkbox-line"><input type="checkbox" id="notesRememberKey"> Remember key in this browser (localStorage, plain text)</label>
+    </div>
+
+    <div class="field" id="notesOllamaUrlField" style="display:none;">
+      <label for="notesOllamaUrl">Ollama base URL</label>
+      <input type="text" id="notesOllamaUrl" placeholder="http://localhost:11434" value="http://localhost:11434">
+      <div class="hint">Ollama must be running locally. If it doesn't connect, start it with <code>OLLAMA_ORIGINS=*</code> set (or your page's origin) so the browser is allowed to call it &mdash; browsers block cross-origin requests by default.</div>
+    </div>
+
+    <div class="field-row">
+      <div class="field" style="max-width:320px;">
+        <label for="notesModel">Model</label>
+        <select id="notesModel"></select>
+      </div>
+      <div class="field" id="notesCustomModelField" style="max-width:280px; display:none;">
+        <label for="notesCustomModel">Custom model ID</label>
+        <input type="text" id="notesCustomModel" placeholder="e.g. qwen3:8b">
+      </div>
+    </div>
+    <div class="hint" id="notesModelHint"></div>
+
+    <div class="controls" style="margin-top:10px;">
+      <button id="generateNotesBtn">Generate Notes</button>
+      <button id="summarizeBtn">Summarize</button>
+      <span class="indicator"><span class="dot" id="notesDot"></span><span id="notesStatusLabel"></span></span>
+    </div>
+    <div class="hint"><strong>Generate Notes</strong> produces full, detailed study notes. <strong>Summarize</strong> produces a short overview (topics + key takeaways) from the same transcript — useful for a quick refresher before deciding whether to generate full notes. Both send your entire transcript in a single request so the instructor's original flow isn't broken up by chunking. Free tiers are subject to the provider's own rate limits; Ollama runs entirely on your machine with no limit.</div>
+    <div class="notes-output" id="notesOutput"></div>
+    <div class="row-bottom" id="notesActions" style="display:none;">
+      <button id="copyNotesBtn">Copy Notes (Markdown)</button>
+      <button id="downloadNotesBtn">Download Notes (.md)</button>
+      <button id="downloadDocxBtn">Download Notes (.docx)</button>
+      <button id="printNotesBtn">Print Notes</button>
+      <button id="clearNotesBtn">Clear Notes</button>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js";
+
+env.allowLocalModels = false;
+
+// --- Theme toggle ---
+const themeLightBtn = document.getElementById("themeLightBtn");
+const themeDarkBtn = document.getElementById("themeDarkBtn");
+
+function applyTheme(theme) {
+  if (theme === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+  themeLightBtn.classList.toggle("active", theme !== "dark");
+  themeDarkBtn.classList.toggle("active", theme === "dark");
+  localStorage.setItem("tabTranscriberTheme", theme);
+  const hljsTheme = document.getElementById("hljsTheme");
+  if (hljsTheme) {
+    hljsTheme.href = theme === "dark"
+      ? "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css"
+      : "https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css";
+  }
+}
+
+applyTheme(localStorage.getItem("tabTranscriberTheme") || "dark");
+themeLightBtn.addEventListener("click", () => applyTheme("light"));
+themeDarkBtn.addEventListener("click", () => applyTheme("dark"));
+
+const modelSelect = document.getElementById("modelSelect");
+const langSelect = document.getElementById("langSelect");
+const taskSelect = document.getElementById("taskSelect");
+const chunkSelect = document.getElementById("chunkSelect");
+const suppressPlaybackCheck = document.getElementById("suppressPlaybackCheck");
+const includeMicCheck = document.getElementById("includeMicCheck");
+const includeTimestampsCheck = document.getElementById("includeTimestampsCheck");
+const speedHelperCheck = document.getElementById("speedHelperCheck");
+const speedHelperPanel = document.getElementById("speedHelperPanel");
+const speedRateField = document.getElementById("speedRateField");
+const speedRateSelect = document.getElementById("speedRateSelect");
+const speedTabSelect = document.getElementById("speedTabSelect");
+const detectTabsBtn = document.getElementById("detectTabsBtn");
+const speedHelperDot = document.getElementById("speedHelperDot");
+const speedHelperLabel = document.getElementById("speedHelperLabel");
+const loadModelBtn = document.getElementById("loadModelBtn");
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const clearBtn = document.getElementById("clearBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const transcriptEl = document.getElementById("transcript");
+const liveDot = document.getElementById("liveDot");
+const liveLabel = document.getElementById("liveLabel");
+const modelDot = document.getElementById("modelDot");
+const modelLabel = document.getElementById("modelLabel");
+const deviceLabel = document.getElementById("deviceLabel");
+const statusEl = document.getElementById("status");
+const chunkLogEl = document.getElementById("chunkLog");
+const progressBar = document.getElementById("progressBar");
+const progressFill = document.getElementById("progressFill");
+const fileInput = document.getElementById("fileInput");
+const fileQueueEl = document.getElementById("fileQueue");
+const processFilesBtn = document.getElementById("processFilesBtn");
+const mediaUrlInput = document.getElementById("mediaUrlInput");
+const fetchUrlBtn = document.getElementById("fetchUrlBtn");
+const urlQueueEl = document.getElementById("urlQueue");
+const notesProvider = document.getElementById("notesProvider");
+const notesApiKey = document.getElementById("notesApiKey");
+const notesApiKeyLabel = document.getElementById("notesApiKeyLabel");
+const notesApiKeyHint = document.getElementById("notesApiKeyHint");
+const notesKeyField = document.getElementById("notesKeyField");
+const notesRememberField = document.getElementById("notesRememberField");
+const notesRememberKey = document.getElementById("notesRememberKey");
+const notesOllamaUrlField = document.getElementById("notesOllamaUrlField");
+const notesOllamaUrl = document.getElementById("notesOllamaUrl");
+const notesModel = document.getElementById("notesModel");
+const notesModelHint = document.getElementById("notesModelHint");
+const notesCustomModelField = document.getElementById("notesCustomModelField");
+const notesCustomModel = document.getElementById("notesCustomModel");
+const generateNotesBtn = document.getElementById("generateNotesBtn");
+const summarizeBtn = document.getElementById("summarizeBtn");
+const notesDot = document.getElementById("notesDot");
+const notesStatusLabel = document.getElementById("notesStatusLabel");
+const notesOutput = document.getElementById("notesOutput");
+const notesActions = document.getElementById("notesActions");
+let lastNotesMarkdown = "";
+
+let transcriber = null;
+let activeDevice = "";
+let displayStream = null;
+let audioStream = null;
+let micStream = null;
+let micMixContext = null;
+let capturing = false;
+let chunkCount = 0;
+let processingQueue = Promise.resolve();
+let pendingChunks = 0;
+let queuedFiles = [];
+
+// --- Tabs ---
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(btn.dataset.tab).classList.add("active");
+  });
+});
+
+function showStatus(msg, type) {
+  statusEl.textContent = msg;
+  statusEl.className = "status show " + type;
+}
+
+function updateIndicator() {
+  if (capturing) {
+    liveDot.className = "dot live";
+    liveLabel.textContent = "Capturing tab audio...";
+  } else {
+    liveDot.className = "dot";
+    liveLabel.textContent = "Idle";
+  }
+}
+
+function logChunk(msg) {
+  const time = new Date().toLocaleTimeString();
+  chunkLogEl.textContent = "[" + time + "] " + msg + (chunkLogEl.textContent ? "\n" + chunkLogEl.textContent : "");
+}
+
+// --- Timestamp formatting/stripping ---
+function formatTimestamp(totalSeconds) {
+  const s = Math.max(0, Math.round(totalSeconds));
+  const hh = Math.floor(s / 3600);
+  const mm = Math.floor((s % 3600) / 60);
+  const ss = s % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return "[" + pad(hh) + ":" + pad(mm) + ":" + pad(ss) + "]";
+}
+
+// Used before sending the transcript to Generate Notes / Summarize, so
+// [HH:MM:SS] markers never reach the LLM regardless of whether the
+// checkbox is still checked at that point.
+function stripTimestamps(text) {
+  return text.replace(/\[\d{2}:\d{2}:\d{2}\]\s*/g, "");
+}
+
+// Used by File Upload / URL Fetch, which get real per-segment timestamps
+// straight from Whisper (return_timestamps: true) rather than needing the
+// speed-multiplier math the live-capture path uses.
+function formatTranscriptFromResult(result) {
+  if (includeTimestampsCheck.checked && result.chunks && result.chunks.length) {
+    return result.chunks
+      .map((c) => {
+        const start = Array.isArray(c.timestamp) ? c.timestamp[0] : 0;
+        const segText = (c.text || "").trim();
+        return segText ? formatTimestamp(start || 0) + " " + segText : "";
+      })
+      .filter(Boolean)
+      .join("\n\n");
+  }
+  return result.text || "";
+}
+
+function appendTranscript(text) {
+  if (!text || !text.trim()) return;
+  const clean = text.trim();
+  const prefix = transcriptEl.value && !transcriptEl.value.endsWith("\n\n") ? "\n\n" : "";
+  transcriptEl.value += prefix + clean;
+  transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  updateClearButtonState();
+}
+
+function cleanupTranscript(rawText, sentencesPerParagraph) {
+  let text = rawText.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  text = text.replace(/\s*([.!?])\s*/g, "$1 ").trim();
+  const sentences = text.match(/[^.!?]+[.!?]*/g) || [text];
+  const cleanedSentences = sentences
+    .map(s => s.trim())
+    .filter(s => s.length > 0)
+    .map(s => s.charAt(0).toUpperCase() + s.slice(1));
+  const paragraphs = [];
+  for (let i = 0; i < cleanedSentences.length; i += sentencesPerParagraph) {
+    paragraphs.push(cleanedSentences.slice(i, i + sentencesPerParagraph).join(" "));
+  }
+  return paragraphs.join("\n\n");
+}
+
+const AUTO_CLEANUP_SENTENCES_PER_PARAGRAPH = 6;
+
+function autoCleanupTranscript() {
+  const raw = transcriptEl.value;
+  if (!raw.trim()) return;
+  transcriptEl.value = cleanupTranscript(raw, AUTO_CLEANUP_SENTENCES_PER_PARAGRAPH);
+  updateClearButtonState();
+}
+
+function buildGenOpts() {
+  const opts = {};
+  if (taskSelect.value === "translate") opts.task = "translate";
+  if (langSelect.value !== "auto") opts.language = langSelect.value;
+  return opts;
+}
+
+// --- Model loading (tries WebGPU first, falls back to WASM) ---
+async function createTranscriber(modelId, progressCb) {
+  const gpuAvailable = !!navigator.gpu;
+  if (gpuAvailable) {
+    try {
+      const t = await pipeline("automatic-speech-recognition", modelId, {
+        device: "webgpu",
+        dtype: "fp32",
+        progress_callback: progressCb
+      });
+      return { pipe: t, device: "WebGPU (accelerated)" };
+    } catch (e) {
+      console.warn("WebGPU pipeline init failed, falling back to WASM/CPU:", e);
+    }
+  }
+  const t = await pipeline("automatic-speech-recognition", modelId, {
+    progress_callback: progressCb
+  });
+  return { pipe: t, device: "WASM (CPU)" };
+}
+
+loadModelBtn.addEventListener("click", async function () {
+  loadModelBtn.disabled = true;
+  modelSelect.disabled = true;
+  modelDot.className = "dot live";
+  modelLabel.textContent = "Loading model...";
+  progressBar.className = "progressbar show";
+  deviceLabel.textContent = "";
+  showStatus("Downloading and initializing the model. This can take a minute the first time.", "info");
+
+  try {
+    const { pipe, device } = await createTranscriber(modelSelect.value, (data) => {
+      if (data.status === "progress" && typeof data.progress === "number") {
+        progressFill.style.width = Math.min(100, data.progress).toFixed(0) + "%";
+      }
+    });
+    transcriber = pipe;
+    activeDevice = device;
+    modelDot.className = "dot ready";
+    modelLabel.textContent = "Model ready";
+    progressBar.className = "progressbar";
+    deviceLabel.textContent = "Backend: " + device + (device.startsWith("WebGPU") ? " — hardware-accelerated" : " — no WebGPU detected, running on CPU via WebAssembly");
+    startBtn.disabled = false;
+    processFilesBtn.disabled = queuedFiles.length === 0;
+    fetchUrlBtn.disabled = false;
+    showStatus("Model loaded. You can now start tab capture, upload files, or paste a direct media URL.", "ok");
+  } catch (e) {
+    modelDot.className = "dot";
+    modelLabel.textContent = "Failed to load";
+    showStatus("Could not load the model: " + e.message, "err");
+    loadModelBtn.disabled = false;
+    modelSelect.disabled = false;
+  }
+});
+
+// --- Shared audio decoding ---
+async function decodeToFloat32Mono16k(arrayBuffer) {
+  const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const decoded = await tempCtx.decodeAudioData(arrayBuffer);
+  const targetLength = Math.ceil(decoded.duration * 16000);
+  const offlineCtx = new OfflineAudioContext(1, targetLength, 16000);
+  const source = offlineCtx.createBufferSource();
+  source.buffer = decoded;
+  source.connect(offlineCtx.destination);
+  source.start();
+  const rendered = await offlineCtx.startRendering();
+  tempCtx.close();
+  return rendered.getChannelData(0);
+}
+
+async function blobToFloat32Mono16k(blob) {
+  return decodeToFloat32Mono16k(await blob.arrayBuffer());
+}
+
+function pickMimeType() {
+  const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+  for (const c of candidates) {
+    if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
+      return c;
+    }
+  }
+  return "";
+}
+
+// --- Media Grabber & Speed Helper extension bridge ---
+const SPEED_HELPER_EXTENSION_ID = "bdkoiigjbopdjjhkhpfmbddbiffkcngc";
+const isFilePage = location.protocol === "file:";
+
+// Set true once the content-script bridge announces itself (file:// path
+// only). Lets us give a precise error if the extension is present but the
+// bridge hasn't loaded yet, vs. not installed / file-URL access not granted.
+let speedHelperBridgeReady = false;
+window.addEventListener("message", (event) => {
+  if (event.source !== window || !event.data) return;
+  if (event.data.__speedHelperBridgeReady === true) {
+    speedHelperBridgeReady = true;
+    console.log("[Speed Helper] Extension bridge connected — content script is present and responding.");
+  }
+});
+
+if (isFilePage) {
+  setTimeout(() => {
+    if (!speedHelperBridgeReady) {
+      console.warn(
+        "[Speed Helper] No bridge announcement received 3s after page load. Likely causes: " +
+        "(1) the extension isn't reloaded to the latest version, " +
+        "(2) 'Allow access to file URLs' isn't enabled for it in chrome://extensions, or " +
+        "(3) this HTML file is an older copy that predates the <meta name=\"speed-helper-host\"> tag. " +
+        "Check: document.querySelector('meta[name=\"speed-helper-host\"]') should NOT be null."
+      );
+    }
+  }, 3000);
+}
+
+function speedHelperAvailable() {
+  if (isFilePage) return true; // we always attempt via the bridge; sendToSpeedHelper reports failure if it's actually missing
+  return !!(window.chrome && chrome.runtime && chrome.runtime.sendMessage);
+}
+
+// file:// path: relay through the content-script bridge via postMessage,
+// since externally_connectable (used below for http/https) doesn't support
+// file:// origins at all.
+function sendToSpeedHelperViaBridge(message) {
+  return new Promise((resolve, reject) => {
+    const requestId = "shreq_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    function handler(event) {
+      if (event.source !== window || !event.data) return;
+      if (event.data.__speedHelperResponse !== true || event.data.requestId !== requestId) return;
+      window.removeEventListener("message", handler);
+      if (event.data.error) {
+        reject(new Error(event.data.error));
+      } else if (!event.data.response) {
+        reject(new Error("No response from the extension."));
+      } else {
+        resolve(event.data.response);
+      }
+    }
+    window.addEventListener("message", handler);
+    window.postMessage({ __speedHelperRequest: true, requestId, message }, "*");
+    setTimeout(() => {
+      window.removeEventListener("message", handler);
+      const hint = speedHelperBridgeReady
+        ? "The bridge is present but didn't respond in time."
+        : "No bridge detected on this page — open chrome://extensions, make sure 'Media Grabber & Speed Helper' is installed and enabled, then click 'Details' and turn on 'Allow access to file URLs' (one-time setup), then reload this page.";
+      reject(new Error("Timed out waiting for the extension. " + hint));
+    }, 6000);
+  });
+}
+
+function sendToSpeedHelper(message) {
+  if (isFilePage) return sendToSpeedHelperViaBridge(message);
+  return new Promise((resolve, reject) => {
+    if (!speedHelperAvailable()) {
+      reject(new Error("This browser doesn't expose the extension messaging API (chrome.runtime), or this page wasn't loaded over http://localhost / http://127.0.0.1."));
+      return;
+    }
+    try {
+      chrome.runtime.sendMessage(SPEED_HELPER_EXTENSION_ID, message, (response) => {
+        if (chrome.runtime.lastError) {
+          reject(new Error(chrome.runtime.lastError.message + " — is the Media Grabber & Speed Helper extension installed and enabled?"));
+          return;
+        }
+        if (!response) {
+          reject(new Error("No response from the extension."));
+          return;
+        }
+        resolve(response);
+      });
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function setSpeedHelperStatus(dotClass, label) {
+  speedHelperDot.className = "dot " + dotClass;
+  speedHelperLabel.textContent = label;
+}
+
+// The tab-selection panel is shared between Speed Helper (needs the tab to
+// set playbackRate) and Timestamps (needs it to query the video's real
+// currentTime) — show it if either feature is on.
+function updateSpeedHelperPanelVisibility() {
+  const show = speedHelperCheck.checked || includeTimestampsCheck.checked;
+  speedHelperPanel.style.display = show ? "" : "none";
+  speedRateField.style.display = speedHelperCheck.checked ? "" : "none";
+  if (show) {
+    setSpeedHelperStatus("", "Not connected");
+    speedTabSelect.innerHTML = '<option value="">Click "Detect Tabs" below</option>';
+  }
+}
+
+speedHelperCheck.addEventListener("change", updateSpeedHelperPanelVisibility);
+includeTimestampsCheck.addEventListener("change", updateSpeedHelperPanelVisibility);
+
+detectTabsBtn.addEventListener("click", async () => {
+  detectTabsBtn.disabled = true;
+  setSpeedHelperStatus("live", "Checking extension...");
+  try {
+    await sendToSpeedHelper({ type: "PING" });
+    setSpeedHelperStatus("live", "Detecting video tabs...");
+    const result = await sendToSpeedHelper({ type: "LIST_VIDEO_TABS" });
+    if (!result.ok) throw new Error(result.error || "Unknown error listing tabs.");
+    speedTabSelect.innerHTML = "";
+    if (!result.tabs || result.tabs.length === 0) {
+      speedTabSelect.innerHTML = '<option value="">No tabs with a playing video found</option>';
+      setSpeedHelperStatus("", "No video playing anywhere — press play in the target tab first");
+    } else {
+      result.tabs.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = String(t.tabId);
+        opt.textContent = (t.title || t.url || "Untitled tab").slice(0, 80);
+        speedTabSelect.appendChild(opt);
+      });
+      setSpeedHelperStatus("ready", result.tabs.length + " tab(s) found — select the right one");
+    }
+  } catch (e) {
+    setSpeedHelperStatus("", "Failed: " + e.message);
+    showStatus("Speed Helper: " + e.message, "err");
+  } finally {
+    detectTabsBtn.disabled = false;
+  }
+});
+
+async function applyCaptureSpeed() {
+  if (!speedHelperCheck.checked) return;
+  const tabId = speedTabSelect.value;
+  const rate = parseFloat(speedRateSelect.value);
+  if (!tabId) {
+    showStatus("Speed Helper is enabled but no target tab was selected — click 'Detect Tabs' and pick one, or uncheck the speed-up option. Capture is continuing at normal speed.", "err");
+    return;
+  }
+  try {
+    const result = await sendToSpeedHelper({ type: "SET_PLAYBACK_RATE", tabId: parseInt(tabId, 10), rate });
+    if (!result.ok) throw new Error(result.error || "Unknown error setting speed.");
+    setSpeedHelperStatus("ready", "Playing at " + rate + "x on target tab");
+  } catch (e) {
+    setSpeedHelperStatus("", "Failed: " + e.message);
+    showStatus("Couldn't set playback speed on the target tab: " + e.message, "err");
+  }
+}
+
+async function resetCaptureSpeed() {
+  if (!speedHelperCheck.checked) return;
+  const tabId = speedTabSelect.value;
+  if (!tabId) return;
+  try {
+    await sendToSpeedHelper({ type: "SET_PLAYBACK_RATE", tabId: parseInt(tabId, 10), rate: 1 });
+    setSpeedHelperStatus("", "Reset to 1x");
+  } catch (e) {
+    // Non-fatal — the tab may have navigated or closed by the time we stop.
+    setSpeedHelperStatus("", "Couldn't reset speed (tab may be closed): " + e.message);
+  }
+}
+
+// --- Automatic speed detection: no manual "Detect Tabs" pre-step needed ---
+// While capturing, poll for a tab that's actually playing a video and apply
+// speed the moment one shows up (i.e. the moment you press play in the tab
+// you shared). Falls back to the manual dropdown only if more than one
+// candidate is found at once (ambiguous — can't guess which one you meant).
+let autoSpeedApplied = false;
+let autoSpeedPollTimer = null;
+
+function startAutoSpeedDetection() {
+  stopAutoSpeedDetection();
+  autoSpeedApplied = false;
+  setSpeedHelperStatus("live", "Waiting for video to start playing in the shared tab...");
+  autoSpeedPollTimer = setInterval(async () => {
+    if (!capturing || autoSpeedApplied) { stopAutoSpeedDetection(); return; }
+    let result;
+    try {
+      result = await sendToSpeedHelper({ type: "LIST_VIDEO_TABS" });
+    } catch (e) {
+      return; // transient — keep polling
+    }
+    if (!result || !result.ok) return;
+    const tabs = result.tabs || [];
+
+    speedTabSelect.innerHTML = "";
+    if (tabs.length === 0) {
+      speedTabSelect.innerHTML = '<option value="">No video playing yet</option>';
+      return;
+    }
+    tabs.forEach((t) => {
+      const opt = document.createElement("option");
+      opt.value = String(t.tabId);
+      opt.textContent = (t.title || t.url || "Untitled tab").slice(0, 80);
+      speedTabSelect.appendChild(opt);
+    });
+
+    if (tabs.length === 1) {
+      speedTabSelect.value = String(tabs[0].tabId);
+      autoSpeedApplied = true;
+      stopAutoSpeedDetection();
+      await applyCaptureSpeed();
+      showStatus(
+        'Speed Helper auto-detected "' + (tabs[0].title || tabs[0].url) + '" and applied ' + speedRateSelect.value + "x playback — no manual selection needed.",
+        "ok"
+      );
+    } else {
+      // More than one tab is playing video at once — genuinely ambiguous,
+      // so ask for a manual pick rather than guessing.
+      setSpeedHelperStatus("", tabs.length + " tabs with video found at once — pick the right one below");
+    }
+  }, 1500);
+}
+
+function stopAutoSpeedDetection() {
+  if (autoSpeedPollTimer) {
+    clearInterval(autoSpeedPollTimer);
+    autoSpeedPollTimer = null;
+  }
+}
+
+// Manual fallback: if the auto-poll above found multiple candidates (or you
+// prefer to pick ahead of time via "Detect Tabs"), selecting here still
+// applies immediately whenever a capture is already in progress.
+speedTabSelect.addEventListener("change", async () => {
+  if (!capturing || !speedHelperCheck.checked || !speedTabSelect.value) return;
+  autoSpeedApplied = true;
+  stopAutoSpeedDetection();
+  await applyCaptureSpeed();
+});
+
+// --- Live tab capture ---
+let chunkStartVideoTime = 0; // fallback estimate (video-timeline seconds) when exact time isn't available
+
+// Preferred: ask the actual target tab for its video's real currentTime via
+// the extension — accurate regardless of pauses/seeks, and naturally
+// continues correctly across separate Start/Stop sessions on the same
+// video, since we're reading the video's own state, not tracking a guess.
+// Falls back to the chunk-count/speed-multiplier estimate if the extension
+// or target tab isn't available (e.g. Speed Helper/timestamps checkbox
+// used without ever successfully detecting a tab).
+async function getExactVideoTime(fallbackEstimate) {
+  const tabId = speedTabSelect.value;
+  if (!tabId) return fallbackEstimate;
+  try {
+    const result = await sendToSpeedHelper({ type: "GET_VIDEO_TIME", tabId: parseInt(tabId, 10) });
+    if (result && result.ok && typeof result.currentTime === "number") {
+      return result.currentTime;
+    }
+  } catch (e) {
+    // Extension unreachable / tab closed — fall back silently, this runs every chunk.
+  }
+  return fallbackEstimate;
+}
+
+function queueTranscription(blob, index, timestampPromise) {
+  pendingChunks++;
+  processingQueue = processingQueue.then(async () => {
+    logChunk("Chunk " + index + " transcribing locally (" + (blob.size / 1024).toFixed(0) + " KB)...");
+    try {
+      const audioData = await blobToFloat32Mono16k(blob);
+      const result = await transcriber(audioData, buildGenOpts());
+      let text = result.text || "";
+      if (includeTimestampsCheck.checked && text.trim()) {
+        const timestampSeconds = await timestampPromise;
+        text = formatTimestamp(timestampSeconds) + " " + text.trim();
+      }
+      appendTranscript(text);
+      logChunk("Chunk " + index + " done.");
+    } catch (e) {
+      logChunk("Chunk " + index + " FAILED: " + e.message);
+      showStatus("A chunk failed locally (see log). Capture is continuing.", "err");
+    } finally {
+      pendingChunks--;
+    }
+  });
+}
+
+function recordOneChunk(seconds, mimeType, index, timestampPromise) {
+  return new Promise((resolve) => {
+    if (!audioStream || !audioStream.active) { resolve(); return; }
+    const recorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : undefined);
+    const parts = [];
+    recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) parts.push(e.data); };
+    recorder.onstop = () => {
+      const blob = new Blob(parts, { type: mimeType || "audio/webm" });
+      if (blob.size > 500) {
+        queueTranscription(blob, index, timestampPromise);
+      } else {
+        logChunk("Chunk " + index + " skipped (silence/empty).");
+      }
+      resolve();
+    };
+    recorder.onerror = (e) => {
+      logChunk("Chunk " + index + " recorder error: " + e.error);
+      resolve();
+    };
+    recorder.start();
+    setTimeout(() => {
+      if (recorder.state !== "inactive") recorder.stop();
+    }, seconds * 1000);
+  });
+}
+
+async function captureLoop() {
+  const seconds = parseInt(chunkSelect.value, 10);
+  const mimeType = pickMimeType();
+  while (capturing) {
+    chunkCount++;
+    // Fallback estimate, used only if the exact-time query below fails.
+    const multiplier = (speedHelperCheck.checked && autoSpeedApplied) ? (parseFloat(speedRateSelect.value) || 1) : 1;
+    const fallbackEstimate = chunkStartVideoTime;
+    chunkStartVideoTime += seconds * multiplier;
+
+    // Fired now (chunk start) but not awaited here — by the time the chunk
+    // finishes recording (15-30s later) this will already have resolved,
+    // so it adds zero delay to the actual audio capture loop.
+    const timestampPromise = includeTimestampsCheck.checked
+      ? getExactVideoTime(fallbackEstimate)
+      : Promise.resolve(null);
+
+    await recordOneChunk(seconds, mimeType, chunkCount, timestampPromise);
+  }
+}
+
+startBtn.addEventListener("click", async function () {
+  if (!transcriber) {
+    showStatus("Please load the model first.", "err");
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    showStatus("This browser doesn't support tab audio capture. Please use Chrome or Edge.", "err");
+    return;
+  }
+  try {
+    const audioConstraint = suppressPlaybackCheck.checked
+      ? { suppressLocalAudioPlayback: true }
+      : true;
+    displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: audioConstraint });
+  } catch (e) {
+    showStatus("Screen/tab share was cancelled or blocked: " + e.message, "err");
+    return;
+  }
+
+  const audioTracks = displayStream.getAudioTracks();
+  if (audioTracks.length === 0) {
+    showStatus("No audio track was captured. Make sure you picked 'Chrome Tab' and checked 'Share tab audio'. Try again.", "err");
+    displayStream.getTracks().forEach(t => t.stop());
+    displayStream = null;
+    return;
+  }
+
+  displayStream.getVideoTracks().forEach(t => t.stop());
+
+  audioTracks[0].addEventListener("ended", function () {
+    if (capturing) stopCapture();
+  });
+
+  if (includeMicCheck.checked) {
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      showStatus("Couldn't access your microphone (" + e.message + ") — continuing with tab audio only (other participants, not your own voice).", "err");
+      micStream = null;
+    }
+  }
+
+  if (micStream) {
+    // Mix tab audio + mic into one stream via Web Audio API, since
+    // MediaRecorder needs a single stream and these are two independent sources.
+    micMixContext = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = micMixContext.createMediaStreamDestination();
+    micMixContext.createMediaStreamSource(new MediaStream(audioTracks)).connect(dest);
+    micMixContext.createMediaStreamSource(micStream).connect(dest);
+    audioStream = dest.stream;
+  } else {
+    audioStream = new MediaStream(audioTracks);
+  }
+
+  capturing = true;
+  chunkCount = 0;
+  // Note: chunkStartVideoTime is intentionally NOT reset here — this is the
+  // fallback estimate used only when the exact-time extension query fails,
+  // and leaving it running across Stop/Start cycles keeps it roughly
+  // continuous if you pause the video, stop capture, then resume later
+  // (see the "Clear" button for a genuinely new session/video).
+  chunkLogEl.textContent = "";
+  startBtn.disabled = true;
+  stopBtn.disabled = false;
+  suppressPlaybackCheck.disabled = true;
+  includeMicCheck.disabled = true;
+  speedHelperCheck.disabled = true;
+  speedRateSelect.disabled = true;
+  updateIndicator();
+  showStatus("Capturing tab audio. Play your video now.", "ok");
+
+  if (speedHelperCheck.checked || includeTimestampsCheck.checked) {
+    // Tab detection is shared: Speed Helper needs the tab to set playbackRate,
+    // and timestamps need it to query the video's real currentTime. Either
+    // checkbox alone is enough to trigger detection.
+    if (speedTabSelect.value) {
+      // Already picked a tab ahead of time via "Detect Tabs" — honor it immediately.
+      autoSpeedApplied = true;
+      await applyCaptureSpeed(); // no-op if Speed Helper checkbox itself isn't checked
+    } else {
+      startAutoSpeedDetection();
+    }
+  }
+
+  captureLoop();
+});
+
+function stopCapture() {
+  capturing = false;
+  stopAutoSpeedDetection();
+  if (audioStream) {
+    audioStream.getTracks().forEach(t => t.stop());
+    audioStream = null;
+  }
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+  if (micMixContext) {
+    micMixContext.close();
+    micMixContext = null;
+  }
+  if (displayStream) {
+    displayStream.getTracks().forEach(t => t.stop());
+    displayStream = null;
+  }
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+  suppressPlaybackCheck.disabled = false;
+  includeMicCheck.disabled = false;
+  speedHelperCheck.disabled = false;
+  detectTabsBtn.disabled = false;
+  speedTabSelect.disabled = false;
+  speedRateSelect.disabled = false;
+  resetCaptureSpeed();
+  updateIndicator();
+  showStatus("Stopped. Waiting for queued chunks to finish transcribing locally...", "info");
+  const check = setInterval(() => {
+    if (pendingChunks <= 0) {
+      clearInterval(check);
+      if (!includeTimestampsCheck.checked) autoCleanupTranscript();
+      autoSaveTranscriptFile("_backup").then((result) => {
+        if (result.saved) {
+          const via = result.method === "extension" ? " (via extension — no dialog)" : " (via browser)";
+          showStatus("All chunks processed. A backup .txt was auto-saved to your Downloads folder" + via + ". Review and edit the transcript below.", "ok");
+        } else {
+          showStatus("All chunks processed, but the transcript was empty so no backup was saved.", "info");
+        }
+      });
+    }
+  }, 500);
+}
+
+stopBtn.addEventListener("click", stopCapture);
+
+// --- File upload / batch transcription ---
+fileInput.addEventListener("change", () => {
+  queuedFiles = Array.from(fileInput.files);
+  renderFileQueue();
+  processFilesBtn.disabled = queuedFiles.length === 0 || !transcriber;
+});
+
+function renderFileQueue() {
+  fileQueueEl.innerHTML = "";
+  queuedFiles.forEach((f, i) => {
+    const row = document.createElement("div");
+    row.className = "file-row";
+    row.id = "file-row-" + i;
+    row.textContent = f.name + " — pending";
+    fileQueueEl.appendChild(row);
+  });
+}
+
+processFilesBtn.addEventListener("click", async () => {
+  if (!transcriber) { showStatus("Load a model first.", "err"); return; }
+  processFilesBtn.disabled = true;
+  fileInput.disabled = true;
+  showStatus("Transcribing uploaded file(s) locally...", "info");
+
+  for (let i = 0; i < queuedFiles.length; i++) {
+    const file = queuedFiles[i];
+    const row = document.getElementById("file-row-" + i);
+    row.textContent = file.name + " — decoding...";
+    try {
+      const audioData = await decodeToFloat32Mono16k(await file.arrayBuffer());
+      row.textContent = file.name + " — transcribing (this can take a while for long files)...";
+      const genOpts = buildGenOpts();
+      genOpts.chunk_length_s = 30;
+      genOpts.stride_length_s = 5;
+      if (includeTimestampsCheck.checked) genOpts.return_timestamps = true;
+      const result = await transcriber(audioData, genOpts);
+      const header = queuedFiles.length > 1 ? "=== " + file.name + " ===\n" : "";
+      appendTranscript(header + formatTranscriptFromResult(result));
+      row.textContent = file.name + " — done ✓";
+    } catch (e) {
+      row.textContent = file.name + " — failed: " + e.message;
+    }
+  }
+
+  processFilesBtn.disabled = false;
+  fileInput.disabled = false;
+  if (queuedFiles.length === 1 && !includeTimestampsCheck.checked) {
+    // Only auto-cleanup for a single file with no timestamps — multi-file batches use
+    // "=== filename ===" headers, and timestamps use their own [HH:MM:SS] markers;
+    // cleanup's sentence-based reflow would scramble either.
+    autoCleanupTranscript();
+    showStatus("File transcription complete. Review the transcript below.", "ok");
+  } else if (queuedFiles.length === 1) {
+    showStatus("File transcription complete. Review the transcript below. (Auto paragraph cleanup is skipped because timestamps are included — each timestamped segment is already its own paragraph.)", "ok");
+  } else {
+    showStatus("Batch file transcription complete. Review the transcript below. (Auto paragraph cleanup is skipped for multi-file batches so the \"=== filename ===\" section headers stay intact — you can still edit manually.)", "ok");
+  }
+});
+
+// --- Paste Media URL fast-path (bulk fetch, no real-time playback) ---
+function addUrlQueueRow(text) {
+  const row = document.createElement("div");
+  row.className = "file-row";
+  row.textContent = text;
+  urlQueueEl.insertBefore(row, urlQueueEl.firstChild);
+  return row;
+}
+
+fetchUrlBtn.addEventListener("click", async () => {
+  const url = mediaUrlInput.value.trim();
+  if (!url) { showStatus("Paste a direct media URL first.", "err"); return; }
+  if (!transcriber) { showStatus("Load a model first.", "err"); return; }
+
+  let parsed;
+  try { parsed = new URL(url); } catch (e) {
+    showStatus("That doesn't look like a valid URL.", "err");
+    return;
+  }
+
+  fetchUrlBtn.disabled = true;
+  mediaUrlInput.disabled = true;
+  const row = addUrlQueueRow(url + " — fetching...");
+  showStatus("Fetching the full file directly (this downloads it all at once, not in real time)...", "info");
+
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error("Server responded with " + response.status + " " + response.statusText);
+    }
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("text/html")) {
+      throw new Error("That URL returned an HTML page, not media. Make sure it's the direct file URL (e.g. ending in .mp4/.m4a/.webm), not the page the video is embedded on.");
+    }
+
+    row.textContent = url + " — downloaded, decoding...";
+    const arrayBuffer = await response.arrayBuffer();
+    const audioData = await decodeToFloat32Mono16k(arrayBuffer);
+
+    row.textContent = url + " — transcribing (this can take a while for long files)...";
+    const genOpts = buildGenOpts();
+    genOpts.chunk_length_s = 30;
+    genOpts.stride_length_s = 5;
+    if (includeTimestampsCheck.checked) genOpts.return_timestamps = true;
+    const result = await transcriber(audioData, genOpts);
+    appendTranscript(formatTranscriptFromResult(result));
+    row.textContent = url + " — done ✓";
+    if (includeTimestampsCheck.checked) {
+      showStatus("Transcription from URL complete. Review the transcript below. (Auto paragraph cleanup is skipped because timestamps are included.)", "ok");
+    } else {
+      autoCleanupTranscript();
+      showStatus("Transcription from URL complete. Review the transcript below.", "ok");
+    }
+  } catch (e) {
+    let msg = e.message || String(e);
+    if (/Failed to fetch|NetworkError|TypeError/i.test(msg)) {
+      msg += " — this is almost always a CORS block: the host doesn't allow this page's origin to fetch the file directly, even though your browser can play it. Box and similar hosts often do this on purpose. There's no client-side workaround for a true CORS block.";
+    }
+    row.textContent = url + " — failed: " + msg;
+    showStatus("Couldn't fetch/transcribe that URL: " + msg, "err");
+  } finally {
+    fetchUrlBtn.disabled = false;
+    mediaUrlInput.disabled = false;
+  }
+});
+
+// --- Transcript utilities ---
+clearBtn.addEventListener("click", function () {
+  if (!transcriptEl.value.trim()) return;
+  const confirmed = window.confirm("This will permanently delete the entire transcript and cannot be undone. Are you sure you want to clear it?");
+  if (confirmed) {
+    transcriptEl.value = "";
+    chunkStartVideoTime = 0; // treat Clear as "starting a new video/session" for the fallback timestamp estimate
+    updateClearButtonState();
+    showStatus("Transcript cleared.", "info");
+  }
+});
+
+function updateClearButtonState() {
+  clearBtn.disabled = !transcriptEl.value.trim();
+}
+transcriptEl.addEventListener("input", updateClearButtonState);
+updateClearButtonState();
+
+document.getElementById("copyOpenBtn").addEventListener("click", async function () {
+  const transcriptText = transcriptEl.value.trim();
+  if (!transcriptText) {
+    showStatus("There's no transcript yet to copy.", "err");
+    return;
+  }
+  const promptText = "This is the subtitles data from a video, please arrange this in readable format.\n\n" + transcriptText;
+  try {
+    await navigator.clipboard.writeText(promptText);
+    showStatus("Copied to clipboard! Paste (Ctrl/Cmd+V) into the ChatGPT tab that just opened, then press Enter.", "ok");
+  } catch (e) {
+    showStatus("Couldn't copy automatically (" + e.message + "). Please select and copy the transcript manually.", "err");
+  }
+  window.open("https://chatgpt.com/", "_blank");
+});
+
+async function autoSaveTranscriptFile(filenameSuffix) {
+  const text = transcriptEl.value;
+  if (!text.trim()) return { saved: false, method: null };
+  const now = new Date();
+  const stamp = now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0") + "_" +
+    String(now.getHours()).padStart(2, "0") +
+    String(now.getMinutes()).padStart(2, "0");
+  const filename = "video-transcript_" + stamp + (filenameSuffix || "") + ".txt";
+
+  // Preferred path: route the save through the extension. chrome.downloads
+  // with saveAs:false skips the Save-As dialog even if Chrome's own "Ask
+  // where to save each file" setting is turned on — something a plain
+  // webpage download can never guarantee on its own. This is attempted
+  // every time, regardless of the Mute/Speed-up checkboxes — those only
+  // control playback muting/speed, not how the file gets saved.
+  if (speedHelperAvailable()) {
+    try {
+      const result = await sendToSpeedHelper({ type: "SAVE_TEXT_FILE", filename, text });
+      if (result && result.ok) return { saved: true, method: "extension" };
+      console.warn("Speed Helper SAVE_TEXT_FILE returned an error:", result && result.error);
+    } catch (e) {
+      console.warn("Speed Helper SAVE_TEXT_FILE failed, falling back to browser download:", e.message);
+    }
+  }
+
+  // Fallback: anchor-click download. Silent by default, but will still show
+  // a Save-As dialog if the person has Chrome's "Ask where to save each
+  // file before downloading" setting turned on — that's a browser-level
+  // setting no webpage can override.
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  return { saved: true, method: "browser" };
+}
+
+downloadBtn.addEventListener("click", async function () {
+  const result = await autoSaveTranscriptFile("");
+  if (!result.saved) {
+    showStatus("There's no transcript yet to download.", "err");
+    return;
+  }
+  showStatus(
+    result.method === "extension"
+      ? "Transcript downloaded (via extension — no dialog)."
+      : "Transcript downloaded (via browser — a Save-As dialog may have appeared if Chrome's download-prompt setting is on).",
+    "ok"
+  );
+});
+
+updateIndicator();
+
+// --- Generate Notes (multi-provider: Gemini, Groq, OpenRouter, Ollama) ---
+const PROVIDERS = {
+  gemini: {
+    label: "Google Gemini",
+    needsKey: true,
+    keyLabel: "Google Gemini API key",
+    keyPlaceholder: "AIza...",
+    keyHint: 'Get a free key (no credit card) at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent);">aistudio.google.com</a>. Sent directly from your browser to Google\'s API.',
+    storageKey: "tabTranscriberGeminiKey",
+    models: [
+      { value: "gemini-3.6-flash", label: "Gemini 3.6 Flash (recommended)" },
+      { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite (higher free daily limit)" },
+      { value: "gemini-3-flash", label: "Gemini 3 Flash (preview, alt free option)" },
+      { value: "__custom__", label: "Custom model ID..." }
+    ],
+    modelHint: 'Check <a href="https://ai.google.dev/gemini-api/docs/models" target="_blank" rel="noopener" style="color:var(--accent);">current Gemini model IDs</a> if a default stops working &mdash; Google retires these often.'
+  },
+  groq: {
+    label: "Groq",
+    needsKey: true,
+    keyLabel: "Groq API key",
+    keyPlaceholder: "gsk_...",
+    keyHint: 'Get a free key (no credit card) at <a href="https://console.groq.com/keys" target="_blank" rel="noopener" style="color:var(--accent);">console.groq.com</a>. Very fast inference on Groq\'s custom LPU chips.',
+    storageKey: "tabTranscriberGroqKey",
+    models: [
+      { value: "openai/gpt-oss-120b", label: "GPT-OSS 120B (recommended, best quality)" },
+      { value: "moonshotai/kimi-k2-instruct-0905", label: "Kimi K2 (strong on long context)" },
+      { value: "openai/gpt-oss-20b", label: "GPT-OSS 20B (faster, lighter)" },
+      { value: "__custom__", label: "Custom model ID..." }
+    ],
+    modelHint: 'Check <a href="https://console.groq.com/docs/models" target="_blank" rel="noopener" style="color:var(--accent);">current Groq models</a> &mdash; Groq deprecates model IDs with a few weeks\' notice.'
+  },
+  openrouter: {
+    label: "OpenRouter",
+    needsKey: true,
+    keyLabel: "OpenRouter API key",
+    keyPlaceholder: "sk-or-...",
+    keyHint: 'Get a free key (no credit card) at <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" style="color:var(--accent);">openrouter.ai</a>.',
+    storageKey: "tabTranscriberOpenRouterKey",
+    models: [
+      { value: "__custom__", label: "Custom model ID... (recommended — see current free list)" },
+      { value: "openai/gpt-oss-20b:free", label: "GPT-OSS 20B (free, may rotate off)" },
+      { value: "meta-llama/llama-3.3-70b-instruct:free", label: "Llama 3.3 70B (free, may rotate off)" }
+    ],
+    modelHint: 'OpenRouter\'s free catalog rotates weekly. Check <a href="https://openrouter.ai/models?max_price=0" target="_blank" rel="noopener" style="color:var(--accent);">openrouter.ai/models (filtered to $0)</a> and paste a current <code>:free</code> model ID into "Custom model ID" if the defaults fail.'
+  },
+  ollama: {
+    label: "Ollama (local)",
+    needsKey: false,
+    models: [
+      { value: "qwen3:8b", label: "Qwen 3 8B (recommended for notes)" },
+      { value: "gemma3:12b", label: "Gemma 3 12B (stronger reasoning, more RAM)" },
+      { value: "llama3.1:8b", label: "Llama 3.1 8B" },
+      { value: "__custom__", label: "Custom model ID..." }
+    ],
+    modelHint: 'Model must already be pulled locally, e.g. run <code>ollama pull qwen3:8b</code> first. Browse more at <a href="https://ollama.com/library" target="_blank" rel="noopener" style="color:var(--accent);">ollama.com/library</a>.'
+  }
+};
+
+function refreshProviderUI() {
+  const cfg = PROVIDERS[notesProvider.value];
+
+  // Key field visibility
+  notesKeyField.style.display = cfg.needsKey ? "" : "none";
+  notesRememberField.style.display = cfg.needsKey ? "" : "none";
+  notesOllamaUrlField.style.display = cfg.needsKey ? "none" : "";
+
+  if (cfg.needsKey) {
+    notesApiKeyLabel.textContent = cfg.keyLabel;
+    notesApiKey.placeholder = cfg.keyPlaceholder;
+    notesApiKeyHint.innerHTML = cfg.keyHint;
+    const saved = localStorage.getItem(cfg.storageKey);
+    notesApiKey.value = saved || "";
+    notesRememberKey.checked = !!saved;
+  }
+
+  // Model dropdown
+  notesModel.innerHTML = "";
+  cfg.models.forEach((m, i) => {
+    const opt = document.createElement("option");
+    opt.value = m.value;
+    opt.textContent = m.label;
+    if (i === 0) opt.selected = true;
+    notesModel.appendChild(opt);
+  });
+  notesModelHint.innerHTML = cfg.modelHint || "";
+  notesCustomModelField.style.display = notesModel.value === "__custom__" ? "" : "none";
+}
+
+notesProvider.addEventListener("change", refreshProviderUI);
+notesModel.addEventListener("change", () => {
+  notesCustomModelField.style.display = notesModel.value === "__custom__" ? "" : "none";
+});
+refreshProviderUI();
+
+notesRememberKey.addEventListener("change", () => {
+  const cfg = PROVIDERS[notesProvider.value];
+  if (!cfg.needsKey) return;
+  if (!notesRememberKey.checked) localStorage.removeItem(cfg.storageKey);
+});
+
+function getSelectedModel() {
+  return notesModel.value === "__custom__" ? notesCustomModel.value.trim() : notesModel.value;
+}
+
+async function callGemini(key, model, prompt) {
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 65536 }
+      })
+    }
+  );
+  const data = await response.json();
+  if (data.error) {
+    let msg = data.error.message || "Unknown API error";
+    if (/no longer available/i.test(msg)) {
+      msg += " — Google frequently retires Gemini model IDs. Try another option in the Model dropdown, or check https://ai.google.dev/gemini-api/docs/models for current names.";
+    }
+    throw new Error(msg);
+  }
+  const candidate = data.candidates && data.candidates[0];
+  const parts = candidate && candidate.content && candidate.content.parts;
+  const text = parts ? parts.map(p => p.text || "").join("\n") : "";
+  if (!text.trim()) {
+    throw new Error("Empty response from Gemini (the transcript may be too long for this model, or the response was blocked by a safety filter).");
+  }
+  const truncated = candidate && candidate.finishReason === "MAX_TOKENS";
+  return { text, truncated };
+}
+
+async function callOpenAICompatible(baseUrl, key, model, prompt) {
+  const response = await fetch(baseUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+    body: JSON.stringify({
+      model: model,
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.3,
+      max_tokens: 8192
+    })
+  });
+  const data = await response.json();
+  if (data.error) {
+    const msg = (data.error.message || JSON.stringify(data.error));
+    throw new Error(msg);
+  }
+  const choice = data.choices && data.choices[0];
+  const text = choice && choice.message && choice.message.content;
+  if (!text || !text.trim()) {
+    throw new Error("Empty response from the API (the model ID may be invalid or no longer free — check the provider's current model list).");
+  }
+  const truncated = choice && choice.finish_reason === "length";
+  return { text, truncated };
+}
+
+async function callOllama(baseUrl, model, prompt) {
+  const url = baseUrl.replace(/\/+$/, "") + "/api/chat";
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: model,
+        messages: [{ role: "user", content: prompt }],
+        stream: false,
+        options: { num_predict: 16384 }
+      })
+    });
+  } catch (e) {
+    throw new Error("Couldn't reach Ollama at " + baseUrl + ". Is it running? If so, restart it with OLLAMA_ORIGINS set to allow this page's origin (browsers block cross-origin requests by default).");
+  }
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error("Ollama error (" + response.status + "): " + errText);
+  }
+  const data = await response.json();
+  const text = data.message && data.message.content;
+  if (!text || !text.trim()) {
+    throw new Error("Empty response from Ollama. Make sure the model is pulled locally (e.g. `ollama pull " + model + "`).");
+  }
+  const truncated = data.done_reason === "length";
+  return { text, truncated };
+}
+
+function buildNotesPrompt(transcriptText) {
+  return [
+    "You are an expert technical editor turning a raw spoken-word lecture/video transcript into professional, book-quality study notes. The output must work as a standalone reference and revision document — the reader should never need to go back to the original video or transcript to recover any concept, caveat, example, code snippet, comparison, or tip that was covered.",
+    "",
+    "Follow these rules strictly:",
+    "",
+    "GROUNDING — READ THIS FIRST",
+    "0. Everything in the notes must be traceable to something actually said in the transcript below. Do not introduce tools, concepts, methods, facts, steps, or terminology that the instructor did not mention — even if they are commonly associated with the topic, even if they would 'complete the picture' for the reader, and even inside flow diagrams, comparison tables, editor's notes, or interview questions. If you are unsure whether something was actually covered, leave it out rather than include it. This applies with equal force to every section of the output, including the Interview Questions and Quick Revision sections at the end — those must test only what was actually taught, not general knowledge of the subject.",
+    "",
+    "COMPLETENESS",
+    "1. Do not omit anything of substance: every explanation, piece of reasoning, caveat, aside, warning, exception, and 'by the way' comment the instructor makes must show up somewhere in the notes. Only filler/repetition (rule 9) and repeated re-explanations (rule 10) may be dropped, and only mis-transcribed words or grammar (rule 11) may be corrected — never information removed, and never new information invented beyond the narrowly-scoped, clearly-marked clarifications allowed in rule 15.",
+    "2. Keep every example, demo, or walkthrough the instructor uses, described clearly and completely — including all inputs, steps, intermediate results, and outputs the instructor shows. If you need to condense for length, condense the surrounding narration and repetition (see rules 9-10), never the substance of the example itself. Do not summarize an example down to just its conclusion (e.g. do not collapse a step-by-step demo into 'the instructor showed how to fill a form' — keep the actual steps).",
+    "3. Keep every analogy the instructor uses, worded naturally in your own writing.",
+    "4. If the instructor makes any comparison between two or more things (e.g. Playwright vs Selenium, approach A vs approach B), preserve it as a Markdown comparison table with the specific dimensions the instructor actually discussed as rows — do not flatten it into linear prose. Also use a simple two-column Markdown table (instead of a bulleted list) whenever the instructor walks through a set of simple one-to-one mappings (e.g. element type → role name, method → return type) — tables are almost always more scannable than prose for this kind of content.",
+    "5. If the instructor calls out a best practice, tip, warning, or common mistake, surface it as its own callout using a blockquote starting with '> **Tip:**' or '> **Best Practice:**' or '> **Common Mistake:**' as appropriate, so it's scannable rather than buried in paragraph text. Use the same blockquote-callout treatment for other emphasis the instructor gives verbally (e.g. 'this is important', 'remember this', 'notice that...') with the label that best fits — '> **Observation:**', '> **Important:**', or '> **Key Point:**' — so anything the instructor visibly flags stands out from ordinary paragraph text.",
+    "",
+    "ACCURACY",
+    "6. Preserve full technical accuracy at all times. When cleaning up phrasing, do not simplify, generalize, or reword in a way that changes or loses precision from what the instructor actually said — if you are unsure whether a rewording changes the meaning, keep closer to the original wording rather than paraphrase further.",
+    "",
+    "BOLD / ITALIC USAGE",
+    "6a. Use **bold** narrowly, only for: API/method/function names (e.g. **getByRole()**), important commands, class/tool names being introduced, error names, and interview-relevant keywords — never bold a whole sentence or paragraph, only the specific term.",
+    "6b. When the instructor gives a definition of a term or concept (a genuine 'X is Y' definition, not just a mention), render that defined term as ***bold and italic*** the first time it's defined, so it's visually distinct from ordinary bold keywords.",
+    "6c. Use *italics* sparingly, only for: emphasis the instructor clearly places verbally, important observations, and warnings that don't already have their own callout — do not italicize routine prose.",
+    "",
+    "STRUCTURE — logical grouping without breaking the learning sequence",
+    "7. Organize the material with clear Markdown headings and subheadings (##, ###) that follow the instructor's original teaching sequence as the backbone — do not reorder the overall arc of the lecture.",
+    "8. Within that backbone, if the instructor returns to a concept already introduced earlier (e.g. revisits it, adds more detail later, or ties it back in), fold that additional material into the original section under a clearly marked '**(Revisited / expanded below)**' note rather than creating a disconnected duplicate heading elsewhere. The goal is one coherent home per concept, positioned where it was first taught.",
+    "8a. Within each section, break the material into short scannable chunks rather than long paragraphs — roughly a Concept -> Explanation -> Example -> Observation rhythm where the content supports it. Prefer several short paragraphs, bullet points, or callouts over one dense block of text.",
+    "8b. Whenever the instructor walks through a multi-step process, pipeline, or sequence (e.g. request lifecycle, rendering pipeline, how a browser loads a page), represent it as a simple text flow diagram using arrows, wrapped in its own fenced code block (using ``` with no language tag) so it renders as monospace boxed text, like:",
+    "    ```",
+    "    Step One",
+    "    ↓",
+    "    Step Two",
+    "    ↓",
+    "    Step Three",
+    "    ```",
+    "    This can supplement (not replace) the prose explanation. Only use this for genuine sequential/procedural steps, and keep each step label accurate to what the instructor actually described — don't invent steps that weren't covered.",
+    "",
+    "LANGUAGE CLEANUP",
+    "9. Clean up filler words, false starts, verbal tics ('um', 'so basically', 'right?'), and spoken-language artifacts. Never let this cleanup alter technical meaning (see rule 6).",
+    "10. If the instructor explains the same point multiple times in different words (a common lecturing habit), combine those repetitions into a single, clear, complete explanation rather than reproducing each pass — but make sure the combined version captures the full substance of all the repeated attempts, not just the first or clearest one.",
+    "11. Correct transcription errors and grammar: fix words that were clearly mis-transcribed by the speech-to-text engine (e.g. a garbled or phonetically-similar technical term, a mis-heard proper noun or library name) and fix grammatical errors in the raw text, using surrounding context to infer the intended word. If a mis-transcription is genuinely ambiguous and context doesn't make the intended term clear, leave the closest plausible reading rather than guessing at something entirely different.",
+    "",
+    "CODE",
+    "12. Any code mentioned or shown must appear as a properly fenced Markdown code block with the correct language tag (e.g. ```javascript ... ```), with clean, consistent indentation.",
+    "13. Every code block must be immediately followed by a short prose explanation of what the code does and why it matters in context — never leave a code block to speak for itself, even if the instructor's own spoken explanation was brief.",
+    "",
+    "ERRORS",
+    "13a. Whenever the instructor mentions a specific error, exception, or failure mode (e.g. a 'Strict Mode Violation', a stack trace, a common bug), don't just name it — explain why it occurs, how to fix or avoid it, and any tool-specific behavior the instructor described around it, exactly as covered in the transcript.",
+    "",
+    "CLARITY",
+    "14. If the instructor references a concept, tool, or term in passing without fully explaining it (assuming background knowledge), you may add a brief clarifying gloss of one or two sentences to aid understanding. Any such addition must be clearly marked inline as '*(Editor's note: ...)*' so the reader can always tell instructor content apart from added clarification. Keep these minimal and strictly tied to what was already referenced — never use this to introduce a new claim, opinion, or fact the instructor didn't touch on.",
+    "15. Stay within the boundary of what the instructor actually taught in this transcript. If the instructor explicitly defers a topic ('we'll cover that later', 'more on this in a future lesson'), do not expand on it now, including via an editor's note — just note briefly that it was flagged for later coverage, if relevant, and move on.",
+    "",
+    "INTERVIEW ORIENTATION",
+    "16. Throughout the notes body (not just the final section), phrase section takeaways in a way that would help someone answer 'explain this concept' in an interview — favor clear cause/effect and 'why this matters' framing over pure description.",
+    "17. At the very end, add a section titled '## Interview Questions' containing a numbered list (1., 2., 3., ...) of interview-style questions, each followed by a concise but complete model answer, testing understanding of the concepts covered, ordered from fundamental to advanced. Aim for 8 to 12 questions where the transcript supports that many distinct, well-grounded questions — but if the material only supports fewer, include fewer rather than padding the list with questions about things the instructor didn't actually cover.",
+    "18. After the Interview Questions section, add one final closing section titled '## Quick Revision' with a short, dense bullet list (one line per bullet, prefixed with '✔ ') of the single most important facts/takeaways from the entire transcript — meant purely for last-minute skimming, not re-explaining anything already covered above.",
+    "",
+    "OUTPUT FORMAT",
+    "19. Output valid Markdown only — no preamble, no meta-commentary about what you are doing, just the notes themselves starting with a single top-level '# ' title.",
+    "20. If the transcript is long and you find yourself running low on room to complete the response, protect completeness in this order of priority: (1) the main body — every heading, explanation, and especially every example must stay complete and untruncated, (2) code blocks, (3) comparison tables, (4) the Interview Questions section — shorten this list first if something has to give, (5) the Quick Revision section — this can be trimmed most aggressively, or reduced to a handful of bullets. Never cut an example or a section of the main teaching content short to make room for Interview Questions or Quick Revision — those two closing sections exist to support the body, not the other way around.",
+    "",
+    "Here is the raw transcript to convert:",
+    "---",
+    transcriptText,
+    "---"
+  ].join("\n");
+}
+
+function buildSummaryPrompt(transcriptText) {
+  return [
+    "You are summarizing a raw spoken-word lecture/video transcript into a concise, standalone summary — this is NOT full study notes, it's a fast overview someone can read in under a minute to know what the video covered and whether they need to watch/read it in full.",
+    "",
+    "GROUNDING — READ THIS FIRST",
+    "Everything in the summary must be traceable to something actually said in the transcript below. Do not introduce tools, concepts, facts, or claims the instructor did not mention, even if they are commonly associated with the topic. If you are unsure whether something was actually covered, leave it out.",
+    "",
+    "Follow this structure exactly:",
+    "1. Start with a single top-level heading '# Summary'.",
+    "2. Write one short overview paragraph (roughly 100-200 words) in your own words describing what the video/lecture covers overall and why it matters — no bullet points here, just plain prose.",
+    "3. Add a '## Key Topics Covered' section with a bulleted list (5-10 bullets, fewer if the transcript is short) of the main topics/subtopics, in the order the instructor covered them. Each bullet should be a short phrase, not a full explanation.",
+    "4. Add a '## Key Takeaways' section with a bulleted list (5-8 bullets) of the most important facts, conclusions, or recommendations from the transcript — the things worth remembering even if everything else is forgotten.",
+    "",
+    "Formatting rules:",
+    "- Clean up filler words, false starts, and verbal tics — never let this cleanup alter technical meaning.",
+    "- Correct obvious transcription errors and grammar using context, without inventing content.",
+    "- Bold only genuinely important terms, tool/API names, or keywords — sparingly, not whole phrases.",
+    "- Do NOT include code blocks, comparison tables, interview questions, a Quick Revision section, or editor's notes — those belong in the full notes, not this summary. Keep this short and skimmable.",
+    "- Output valid Markdown only — no preamble, no meta-commentary about what you are doing.",
+    "",
+    "Here is the raw transcript to summarize:",
+    "---",
+    transcriptText,
+    "---"
+  ].join("\n");
+}
+
+const CALLOUT_TYPES = [
+  { match: /^tip\s*:/i, cls: "callout-tip" },
+  { match: /^best practice\s*:/i, cls: "callout-bestpractice" },
+  { match: /^common mistake\s*:/i, cls: "callout-mistake" },
+  { match: /^important\s*:/i, cls: "callout-important" },
+  { match: /^observation\s*:/i, cls: "callout-observation" },
+  { match: /^key point\s*:/i, cls: "callout-keypoint" }
+];
+
+function styleCallouts(container) {
+  container.querySelectorAll("blockquote").forEach((bq) => {
+    const firstStrong = bq.querySelector("strong");
+    const label = firstStrong ? firstStrong.textContent.trim() : "";
+    const found = CALLOUT_TYPES.find((c) => c.match.test(label));
+    if (found) bq.classList.add(found.cls);
+  });
+}
+
+function renderNotes(mdText) {
+  lastNotesMarkdown = mdText;
+  notesOutput.innerHTML = window.marked.parse(mdText);
+  notesOutput.querySelectorAll("pre code").forEach((block) => {
+    window.hljs.highlightElement(block);
+  });
+  styleCallouts(notesOutput);
+}
+
+async function runNotesGeneration(promptBuilder, opts) {
+  const providerKey = notesProvider.value;
+  const cfg = PROVIDERS[providerKey];
+  const transcriptText = stripTimestamps(transcriptEl.value.trim());
+  const model = getSelectedModel();
+  const key = notesApiKey.value.trim();
+
+  if (!transcriptText) { showStatus("There is no transcript to " + opts.verb + " from.", "err"); return; }
+  if (cfg.needsKey && !key) { showStatus("Enter your " + cfg.label + " API key first.", "err"); return; }
+  if (!model) { showStatus("Enter a model ID (Custom model ID field is empty).", "err"); return; }
+  if (cfg.needsKey && notesRememberKey.checked) localStorage.setItem(cfg.storageKey, key);
+
+  generateNotesBtn.disabled = true;
+  summarizeBtn.disabled = true;
+  notesDot.className = "dot live";
+  notesStatusLabel.textContent = opts.progressLabel;
+  notesOutput.innerHTML = "";
+  notesActions.style.display = "none";
+  showStatus(opts.startStatus + " via " + cfg.label + ". This can take a little while for long transcripts.", "info");
+
+  try {
+    const prompt = promptBuilder(transcriptText);
+    let result;
+    if (providerKey === "gemini") {
+      result = await callGemini(key, model, prompt);
+    } else if (providerKey === "groq") {
+      result = await callOpenAICompatible("https://api.groq.com/openai/v1/chat/completions", key, model, prompt);
+    } else if (providerKey === "openrouter") {
+      result = await callOpenAICompatible("https://openrouter.ai/api/v1/chat/completions", key, model, prompt);
+    } else if (providerKey === "ollama") {
+      result = await callOllama(notesOllamaUrl.value.trim() || "http://localhost:11434", model, prompt);
+    } else {
+      throw new Error("Unknown provider.");
+    }
+    renderNotes(result.text);
+    notesDot.className = "dot ready";
+    notesStatusLabel.textContent = result.truncated ? (opts.readyLabel + " (cut off)") : opts.readyLabel;
+    notesActions.style.display = "flex";
+    if (result.truncated) {
+      showStatus(opts.doneLabel + " generated, but the response hit the model's output limit and was cut off before finishing — the end is likely missing. Try a shorter transcript section, a model with a larger output limit, or generating in two passes.", "err");
+    } else {
+      showStatus(opts.doneLabel + " generated. Review below.", "ok");
+    }
+  } catch (e) {
+    notesDot.className = "dot";
+    notesStatusLabel.textContent = "Failed";
+    showStatus(opts.doneLabel + " generation failed: " + e.message, "err");
+  } finally {
+    generateNotesBtn.disabled = false;
+    summarizeBtn.disabled = false;
+  }
+}
+
+generateNotesBtn.addEventListener("click", () => {
+  runNotesGeneration(buildNotesPrompt, {
+    verb: "generate notes",
+    progressLabel: "Generating notes...",
+    readyLabel: "Notes ready",
+    startStatus: "Generating notes from the full transcript",
+    doneLabel: "Notes"
+  });
+});
+
+summarizeBtn.addEventListener("click", () => {
+  runNotesGeneration(buildSummaryPrompt, {
+    verb: "generate a summary",
+    progressLabel: "Generating summary...",
+    readyLabel: "Summary ready",
+    startStatus: "Generating a summary of the full transcript",
+    doneLabel: "Summary"
+  });
+});
+
+document.getElementById("copyNotesBtn").addEventListener("click", async () => {
+  if (!lastNotesMarkdown) return;
+  try {
+    await navigator.clipboard.writeText(lastNotesMarkdown);
+    showStatus("Notes copied to clipboard as Markdown.", "ok");
+  } catch (e) {
+    showStatus("Couldn't copy automatically (" + e.message + ").", "err");
+  }
+});
+
+document.getElementById("downloadNotesBtn").addEventListener("click", () => {
+  if (!lastNotesMarkdown) return;
+  const blob = new Blob([lastNotesMarkdown], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const now = new Date();
+  const stamp = now.getFullYear() + "-" +
+    String(now.getMonth() + 1).padStart(2, "0") + "-" +
+    String(now.getDate()).padStart(2, "0") + "_" +
+    String(now.getHours()).padStart(2, "0") +
+    String(now.getMinutes()).padStart(2, "0");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "notes_" + stamp + ".md";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showStatus("Notes downloaded.", "ok");
+});
+
+// --- Markdown -> real .docx conversion (fonts/sizes/colors per study-notes style spec) ---
+const DOCX_FONT_HEADING = "Aptos Display";
+const DOCX_FONT_BODY = "Aptos";
+const DOCX_FONT_CODE = "Consolas";
+const DOCX_COLORS = {
+  h1: "1F4E79", h2: "2F75B5", h3: "1F4E79", text: "222222",
+  tableHeaderBg: "2F75B5", tableHeaderText: "FFFFFF", tableAltRow: "EEF3FA",
+  codeBg: "F0F0F0", codeBorder: "D5D5D5",
+  tip: "2F75B5", bestpractice: "1F9D55", mistake: "B3261E",
+  important: "B3261E", observation: "6B4FBB", keypoint: "B8860B"
+};
+const DOCX_CALLOUT_PATTERNS = [
+  { match: /^tip\s*:/i, color: DOCX_COLORS.tip },
+  { match: /^best practice\s*:/i, color: DOCX_COLORS.bestpractice },
+  { match: /^common mistake\s*:/i, color: DOCX_COLORS.mistake },
+  { match: /^important\s*:/i, color: DOCX_COLORS.important },
+  { match: /^observation\s*:/i, color: DOCX_COLORS.observation },
+  { match: /^key point\s*:/i, color: DOCX_COLORS.keypoint }
+];
+
+// Flatten marked.js inline tokens into docx TextRuns, honoring bold/italic/code nesting.
+function docxInlineRuns(tokens, opts) {
+  opts = opts || {};
+  const runs = [];
+  (tokens || []).forEach((t) => {
+    if (t.type === "strong") {
+      runs.push(...docxInlineRuns(t.tokens, Object.assign({}, opts, { bold: true })));
+    } else if (t.type === "em") {
+      runs.push(...docxInlineRuns(t.tokens, Object.assign({}, opts, { italics: true })));
+    } else if (t.type === "del") {
+      runs.push(...docxInlineRuns(t.tokens, Object.assign({}, opts, { strike: true })));
+    } else if (t.type === "codespan") {
+      runs.push(new docx.TextRun({
+        text: t.text, font: DOCX_FONT_CODE, size: 21,
+        bold: opts.bold, italics: opts.italics,
+        shading: { type: docx.ShadingType.CLEAR, fill: "EEEEEE" }
+      }));
+    } else if (t.type === "link" || t.type === "image") {
+      runs.push(...docxInlineRuns(t.tokens || [{ type: "text", text: t.text || t.href || "" }], opts));
+    } else if (t.type === "text" || t.type === "escape" || t.type === "html") {
+      const text = t.text != null ? t.text : "";
+      if (text) {
+        runs.push(new docx.TextRun({
+          text: text, font: opts.font || DOCX_FONT_BODY, size: opts.size || 23,
+          bold: opts.bold, italics: opts.italics, strike: opts.strike, color: opts.color || DOCX_COLORS.text
+        }));
+      }
+    } else if (t.tokens) {
+      runs.push(...docxInlineRuns(t.tokens, opts));
+    } else if (t.text) {
+      runs.push(new docx.TextRun({
+        text: t.text, font: opts.font || DOCX_FONT_BODY, size: opts.size || 23,
+        bold: opts.bold, italics: opts.italics, color: opts.color || DOCX_COLORS.text
+      }));
+    }
+  });
+  return runs;
+}
+
+function docxDetectCallout(rawText) {
+  const trimmed = (rawText || "").replace(/^\*+/, "").trim();
+  const found = DOCX_CALLOUT_PATTERNS.find((c) => c.match.test(trimmed));
+  return found ? found.color : null;
+}
+
+function docxCodeBlockParagraphs(codeText) {
+  const lines = (codeText || "").split("\n");
+  return lines.map((line, i) => new docx.Paragraph({
+    spacing: { before: 0, after: 0, line: 240 },
+    shading: { type: docx.ShadingType.CLEAR, fill: DOCX_COLORS.codeBg },
+    border: {
+      left: { style: docx.BorderStyle.SINGLE, size: 4, color: DOCX_COLORS.codeBorder, space: 4 },
+      right: { style: docx.BorderStyle.SINGLE, size: 4, color: DOCX_COLORS.codeBorder, space: 4 },
+      top: i === 0 ? { style: docx.BorderStyle.SINGLE, size: 4, color: DOCX_COLORS.codeBorder, space: 2 } : undefined,
+      bottom: i === lines.length - 1 ? { style: docx.BorderStyle.SINGLE, size: 4, color: DOCX_COLORS.codeBorder, space: 2 } : undefined
+    },
+    children: [new docx.TextRun({ text: line.length ? line : " ", font: DOCX_FONT_CODE, size: 21, color: DOCX_COLORS.text })]
+  }));
+}
+
+function docxListParagraphs(listToken, depth) {
+  depth = depth || 0;
+  const out = [];
+  let counter = 1;
+  (listToken.items || []).forEach((item) => {
+    const inlineTokens = [];
+    const blockChildren = [];
+    (item.tokens || []).forEach((it) => {
+      if (it.type === "text" && it.tokens) inlineTokens.push(...it.tokens);
+      else if (it.type === "list") blockChildren.push(it);
+      else if (it.tokens) inlineTokens.push(...it.tokens);
+    });
+    const runs = docxInlineRuns(inlineTokens, { size: 23 });
+    const prefix = listToken.ordered ? (counter++ + ". ") : null;
+    const paraOpts = {
+      spacing: { after: 40 },
+      indent: { left: 360 + depth * 360 },
+      children: prefix ? [new docx.TextRun({ text: prefix, font: DOCX_FONT_BODY, size: 23, bold: true, color: DOCX_COLORS.text })].concat(runs) : runs
+    };
+    if (!prefix) paraOpts.bullet = { level: depth };
+    out.push(new docx.Paragraph(paraOpts));
+    blockChildren.forEach((child) => out.push(...docxListParagraphs(child, depth + 1)));
+  });
+  return out;
+}
+
+function docxTable(tableToken) {
+  const headerCells = tableToken.header.map((cell) => new docx.TableCell({
+    shading: { type: docx.ShadingType.CLEAR, fill: DOCX_COLORS.tableHeaderBg },
+    margins: { top: 80, bottom: 80, left: 120, right: 120 },
+    children: [new docx.Paragraph({ children: docxInlineRuns(cell.tokens, { bold: true, size: 22, color: DOCX_COLORS.tableHeaderText }) })]
+  }));
+  const rows = [new docx.TableRow({ tableHeader: true, children: headerCells })];
+  (tableToken.rows || []).forEach((row, rIdx) => {
+    const fill = rIdx % 2 === 1 ? DOCX_COLORS.tableAltRow : "FFFFFF";
+    const cells = row.map((cell) => new docx.TableCell({
+      shading: { type: docx.ShadingType.CLEAR, fill: fill },
+      margins: { top: 60, bottom: 60, left: 120, right: 120 },
+      children: [new docx.Paragraph({ children: docxInlineRuns(cell.tokens, { size: 22 }) })]
+    }));
+    rows.push(new docx.TableRow({ children: cells }));
+  });
+  return new docx.Table({ width: { size: 100, type: docx.WidthType.PERCENTAGE }, rows: rows });
+}
+
+function docxTokensToChildren(tokens) {
+  const children = [];
+  (tokens || []).forEach((token) => {
+    if (token.type === "heading") {
+      const level = token.depth;
+      const style = level === 1 ? { size: 44, color: DOCX_COLORS.h1, before: 200, after: 160 }
+        : level === 2 ? { size: 36, color: DOCX_COLORS.h2, before: 180, after: 140 }
+        : level === 3 ? { size: 31, color: DOCX_COLORS.h3, before: 160, after: 120 }
+        : { size: 26, color: DOCX_COLORS.text, before: 160, after: 100 };
+      children.push(new docx.Paragraph({
+        spacing: { before: style.before, after: style.after },
+        children: docxInlineRuns(token.tokens, { font: DOCX_FONT_HEADING, size: style.size, bold: true, color: style.color })
+      }));
+    } else if (token.type === "paragraph") {
+      children.push(new docx.Paragraph({
+        spacing: { after: 120, line: 276 },
+        children: docxInlineRuns(token.tokens, { size: 23 })
+      }));
+    } else if (token.type === "list") {
+      children.push(...docxListParagraphs(token, 0));
+    } else if (token.type === "code") {
+      children.push(...docxCodeBlockParagraphs(token.text));
+    } else if (token.type === "table") {
+      children.push(docxTable(token));
+      children.push(new docx.Paragraph({ text: "", spacing: { after: 120 } }));
+    } else if (token.type === "blockquote") {
+      const rawText = (token.tokens || []).map((t) => t.text || "").join(" ");
+      const calloutColor = docxDetectCallout(rawText) || DOCX_COLORS.text;
+      (token.tokens || []).forEach((inner) => {
+        if (inner.type === "paragraph" || inner.type === "text") {
+          const innerTokens = inner.tokens || [{ type: "text", text: inner.text || "" }];
+          children.push(new docx.Paragraph({
+            spacing: { after: 100 },
+            indent: { left: 260 },
+            border: { left: { style: docx.BorderStyle.SINGLE, size: 12, color: calloutColor, space: 8 } },
+            children: docxInlineRuns(innerTokens, { size: 23, bold: true, color: calloutColor === DOCX_COLORS.text ? DOCX_COLORS.text : calloutColor })
+          }));
+        }
+      });
+    } else if (token.type === "hr") {
+      children.push(new docx.Paragraph({
+        spacing: { before: 100, after: 100 },
+        border: { bottom: { style: docx.BorderStyle.SINGLE, size: 6, color: "CCCCCC", space: 1 } },
+        children: []
+      }));
+    } else if (token.type === "space") {
+      // skip
+    }
+  });
+  return children;
+}
+
+async function buildDocxBlob(markdownText) {
+  const tokens = window.marked.lexer(markdownText);
+  const children = docxTokensToChildren(tokens);
+  const doc = new docx.Document({
+    styles: {
+      default: {
+        document: { run: { font: DOCX_FONT_BODY, size: 23 } }
+      }
+    },
+    sections: [{
+      properties: {
+        page: {
+          margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 }
+        }
+      },
+      children: children
+    }]
+  });
+  return await docx.Packer.toBlob(doc);
+}
+
+document.getElementById("downloadDocxBtn").addEventListener("click", async () => {
+  if (!lastNotesMarkdown) { showStatus("There are no notes yet to export.", "err"); return; }
+  if (!window.docx) { showStatus("The Word export library didn't load (check your internet connection) — try again.", "err"); return; }
+  const btn = document.getElementById("downloadDocxBtn");
+  btn.disabled = true;
+  showStatus("Building the .docx file...", "info");
+  try {
+    const blob = await buildDocxBlob(lastNotesMarkdown);
+    const url = URL.createObjectURL(blob);
+    const now = new Date();
+    const stamp = now.getFullYear() + "-" +
+      String(now.getMonth() + 1).padStart(2, "0") + "-" +
+      String(now.getDate()).padStart(2, "0") + "_" +
+      String(now.getHours()).padStart(2, "0") +
+      String(now.getMinutes()).padStart(2, "0");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "notes_" + stamp + ".docx";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showStatus("Word document downloaded.", "ok");
+  } catch (e) {
+    showStatus("Couldn't build the .docx file: " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("printNotesBtn").addEventListener("click", () => {
+  window.print();
+});
+
+document.getElementById("clearNotesBtn").addEventListener("click", () => {
+  if (!lastNotesMarkdown && !notesOutput.innerHTML.trim()) return;
+  const confirmed = window.confirm("This will permanently delete the generated notes and cannot be undone. Are you sure you want to clear them?");
+  if (confirmed) {
+    lastNotesMarkdown = "";
+    notesOutput.innerHTML = "";
+    notesActions.style.display = "none";
+    notesDot.className = "dot";
+    notesStatusLabel.textContent = "";
+    showStatus("Notes cleared.", "info");
+  }
+});
+</script>
+</body>
+</html>
