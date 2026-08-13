@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Media Grabber & Speed Helper",
+  "version": "0.7.0",
+  "description": "Fetches direct media files bypassing page-level CORS, and lets a companion page (the Tab Audio Transcriber) remotely set video playback speed on any tab — used to fast-forward background transcription without watching the video.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqNEZ/QlliHq5E43GnDb0UyEE/PjRvZ/g3joEI9Lm6ERC/CQdV9gUumj6Cxelyg3VBk4VQJGYKF1bVm+65r5yTx58+s0nNWsecuAKc18QxLsy/SPhajl/auS1FO5mBy2Z5mcgIdrq12YrOqzeVuKr6GdgBrELtS1INoxXBViUJfms51LzZwP8i8Ab7t4V6Fw/HAzHOv2g3zskrtPoZNFlwQLzFUrv90joDmfxVPKE38Y1Gr4OVZdvtJRGOOgAqGWTsfMnTE7iVELO8YcPl6mZ00orQ4Ev0rtXEPuR0bY+DOll+gvoF/CeBrQHl4CTgi9IolLf9246X0U62q96NPhKdQIDAQAB",
+  "permissions": ["downloads", "scripting", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": true
+    }
+  ],
+  "externally_connectable": {
+    "matches": [
+      "http://localhost/*",
+      "http://127.0.0.1/*",
+      "https://stalwart-raindrop-3c8dbd.netlify.app/*"
+    ]
+  }
+}
